@@ -13,6 +13,7 @@ from typing import Any, Protocol
 import httpx
 
 from .config import Settings
+from .net import post_with_retry
 
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
@@ -142,7 +143,8 @@ class GeminiLLM:
             },
         }
         async with httpx.AsyncClient(timeout=self.timeout) as client:
-            resp = await client.post(
+            resp = await post_with_retry(
+                client,
                 GEMINI_URL.format(model=self.model),
                 params={"key": self.api_key},
                 json=payload,
@@ -189,7 +191,9 @@ class OpenRouterLLM:
             "X-Title": "catalog-copilot",
         }
         async with httpx.AsyncClient(timeout=self.timeout) as client:
-            resp = await client.post(OPENROUTER_URL, json=payload, headers=headers)
+            resp = await post_with_retry(
+                client, OPENROUTER_URL, json=payload, headers=headers
+            )
 
         if resp.status_code >= 400:
             raise LLMError(f"OpenRouter {resp.status_code}: {resp.text[:500]}")

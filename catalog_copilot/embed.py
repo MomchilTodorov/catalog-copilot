@@ -14,6 +14,7 @@ from typing import Literal, Protocol
 import httpx
 
 from .config import Settings
+from .net import post_with_retry
 
 EMBED_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:batchEmbedContents"
 
@@ -67,7 +68,8 @@ class GeminiEmbedder:
                         for t in chunk
                     ]
                 }
-                resp = await client.post(
+                resp = await post_with_retry(
+                    client,
                     EMBED_URL.format(model=self.model),
                     params={"key": self.api_key},
                     json=payload,

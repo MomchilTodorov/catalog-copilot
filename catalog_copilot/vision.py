@@ -15,6 +15,7 @@ from typing import Protocol
 import httpx
 
 from .config import Settings
+from .net import post_with_retry
 from .schemas import Product
 
 VISION_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
@@ -60,7 +61,8 @@ class GeminiVision:
         }
 
         async with httpx.AsyncClient(timeout=self.timeout) as client:
-            resp = await client.post(
+            resp = await post_with_retry(
+                client,
                 VISION_URL.format(model=self.model),
                 params={"key": self.api_key},
                 json=payload,
@@ -93,6 +95,9 @@ async def caption_products(
 ) -> list[Product]:
     captioned: list[Product] = []
     for product in products:
+        if product.visual_description:
+            captioned.append(product)  # resumable: never pay twice for the same caption
+            continue
         path = base_dir / product.image_paths[0] if product.image_paths else None
         description = None
         if path is not None and path.exists():

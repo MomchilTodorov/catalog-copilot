@@ -52,8 +52,11 @@ async def _once(listing: RawListing, llm: JsonLLM, prompt: str) -> Product:
         prompt=prompt,
         schema=Product.model_json_schema(),
     )
-    data.setdefault("source_id", listing.source_id)
-    data.setdefault("image_paths", listing.image_paths)
+    # These two are ours, not the model's: a model that returns an empty
+    # `image_paths` list would otherwise pass validation and silently drop the
+    # image. `setdefault` is not enough -- it only fills a *missing* key.
+    data["source_id"] = listing.source_id
+    data["image_paths"] = listing.image_paths
     data.setdefault("id", slugify(f"{data.get('brand', '')} {data.get('name', '')}"))
     return Product.model_validate(data)
 
