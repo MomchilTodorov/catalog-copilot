@@ -1,20 +1,26 @@
 """Generate flat placeholder images for each listing.
 
 The multimodal stage needs *some* image per product. Rather than shipping stock
-photos with unclear licensing, we draw deterministic SVG cards: category colour,
-brand-ish label, and the source id. Replace this folder with real photos later
-and nothing else in the pipeline changes.
+photos with unclear licensing, we draw deterministic PNG cards: category colour,
+product label, and the source id. PNG rather than SVG because vision models do
+not read SVG.
+
+Replace this folder with real photos later and nothing else in the pipeline
+changes.
 """
 
 from __future__ import annotations
 
 import json
 from pathlib import Path
-from xml.sax.saxutils import escape
+
+from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "data/raw/products.json"
 OUT = ROOT / "data/raw/images"
+
+W, H = 800, 600
 
 PALETTE = {
     "headphones": ("#1f2937", "#4b5563"),
@@ -43,6 +49,11 @@ KEYWORDS = {
 }
 
 
+def rgb(value: str) -> tuple[int, int, int]:
+    value = value.lstrip("#")
+    return tuple(int(value[i : i + 2], 16) for i in (0, 2, 4))  # type: ignore[return-value]
+
+
 def guess_category(text: str) -> str:
     lowered = text.lower()
     for category, words in KEYWORDS.items():
@@ -51,27 +62,44 @@ def guess_category(text: str) -> str:
     return "backpack"
 
 
-def card(source_id: str, label: str, category: str) -> str:
-    start, end = PALETTE[category]
-    label = escape(label[:48])
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="{start}"/>
-      <stop offset="100%" stop-color="{end}"/>
-    </linearGradient>
-  </defs>
-  <rect width="800" height="600" fill="url(#g)"/>
-  <circle cx="640" cy="140" r="90" fill="#ffffff" opacity="0.06"/>
-  <circle cx="120" cy="500" r="140" fill="#ffffff" opacity="0.04"/>
-  <text x="60" y="300" font-family="Segoe UI, Helvetica, Arial, sans-serif"
-        font-size="42" fill="#f8fafc" opacity="0.95">{label}</text>
-  <text x="60" y="360" font-family="Segoe UI, Helvetica, Arial, sans-serif"
-        font-size="20" fill="#cbd5e1" opacity="0.8">{category.replace('_', ' ')}</text>
-  <text x="60" y="560" font-family="monospace" font-size="16"
-        fill="#e2e8f0" opacity="0.55">{source_id}</text>
-</svg>
-"""
+def wrap(text: str, width: int) -> str:
+    words, lines, current = text.split(), [], ""
+    for word in words:
+        candidate = f"{current} {word}".strip()
+        if len(candidate) <= width:
+            current = candidate
+        else:
+            lines.append(current)
+            current = word
+    if current:
+        lines.append(current)
+    return "\n".join(lines[:3])
+
+
+def card(source_id: str, label: str, category: str) -> Image.Image:
+    start, end = (rgb(c) for c in PALETTE[category])
+    image = Image.new("RGB", (W, H))
+    draw = ImageDraw.Draw(image)
+
+    for y in range(H):
+        t = y / (H - 1)
+        draw.line(
+            [(0, y), (W, y)],
+            fill=tuple(int(start[i] + (end[i] - start[i]) * t) for i in range(3)),
+        )
+
+    draw.ellipse((520, 60, 700, 240), fill=None, outline=(255, 255, 255), width=2)
+    draw.ellipse((20, 380, 280, 640), fill=None, outline=(255, 255, 255), width=2)
+
+    title_font = ImageFont.load_default(size=40)
+    meta_font = ImageFont.load_default(size=22)
+    mono_font = ImageFont.load_default(size=16)
+
+    draw.text((60, 250), wrap(label, 26), font=title_font, fill=(248, 250, 252))
+    draw.text((60, 420), category.replace("_", " "), font=meta_font, fill=(203, 213, 225))
+    draw.text((60, 548), source_id, font=mono_font, fill=(226, 232, 240))
+
+    return image
 
 
 def main() -> None:
@@ -81,8 +109,8 @@ def main() -> None:
         text = item["raw_text"]
         category = guess_category(text)
         label = text.split(".")[0].split(" - ")[0].strip()
-        path = OUT / f"{item['source_id']}.svg"
-        path.write_text(card(item["source_id"], label, category), encoding="utf-8")
+        path = OUT / f"{item['source_id']}.png"
+        card(item["source_id"], label, category).save(path, optimize=True)
         print(f"wrote {path.relative_to(ROOT)}")
 
 

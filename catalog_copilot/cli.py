@@ -22,6 +22,7 @@ from .extract import ExtractionError, extract_many, heuristic_extract
 from .llm import LLMError, get_llm
 from .schemas import Product, RawListing
 from .store import VectorStore, product_record, product_text
+from .vision import OfflineCaptioner, caption_products, get_captioner
 
 
 def _dedupe_ids(products: list[Product]) -> list[Product]:
@@ -95,9 +96,35 @@ def cmd_extract(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_index(args: argparse.Namespace) -> int:
+def cmd_caption(args: argparse.Namespace) -> int:
     settings = Settings.from_env()
     products = load_products(Path(args.products))
+    captioner = get_captioner(settings)
+    captioned = asyncio.run(caption_products(products, captioner, ROOT))
+
+    out = Path(args.output)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(
+        json.dumps([p.model_dump(mode="json") for p in captioned], indent=2, ensure_ascii=False),
+        encoding="utf-8",
+    )
+
+    done = sum(1 for p in captioned if p.visual_description)
+    print(f"Captioned {done}/{len(captioned)} with {type(captioner).__name__} -> {out}")
+    if isinstance(captioner, OfflineCaptioner):
+        print("note: offline captioner echoes the record; add GEMINI_API_KEY for real vision")
+    return 0
+
+
+def cmd_index(args: argparse.Namespace) -> int:
+    settings = Settings.from_env()
+    path = Path(args.products)
+    if not path.exists():
+        fallback = ROOT / "data/processed/products.json"
+        if fallback.exists():
+            print(f"note: {path.name} not found; indexing uncaptioned {fallback.name}")
+            path = fallback
+    products = load_products(path)
     embedder = get_embedder(settings)
     store = _build_store(products, embedder)
     out = Path(args.output)
@@ -158,8 +185,13 @@ def build_parser() -> argparse.ArgumentParser:
     extract.add_argument("--limit", type=int, default=None)
     extract.set_defaults(func=cmd_extract)
 
+    caption = sub.add_parser("caption", help="Describe product images for the multimodal index")
+    caption.add_argument("--products", default=str(ROOT / "data/processed/products.json"))
+    caption.add_argument("--output", default=str(ROOT / "data/processed/products_captioned.json"))
+    caption.set_defaults(func=cmd_caption)
+
     index = sub.add_parser("index", help="Embed the processed products into a vector store")
-    index.add_argument("--products", default=str(ROOT / "data/processed/products.json"))
+    index.add_argument("--products", default=str(ROOT / "data/processed/products_captioned.json"))
     index.add_argument("--output", default=str(ROOT / "data/index/store.json"))
     index.set_defaults(func=cmd_index)
 

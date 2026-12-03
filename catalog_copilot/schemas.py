@@ -50,6 +50,7 @@ class Product(BaseModel):
     category: Category
     price_usd: float = Field(gt=0, le=100_000)
     summary: str = Field(min_length=40, max_length=400)
+    visual_description: str | None = Field(default=None, max_length=400)
     features: list[str] = Field(default_factory=list, max_length=8)
     attributes: dict[str, str] = Field(default_factory=dict)
     audience: list[str] = Field(default_factory=list)

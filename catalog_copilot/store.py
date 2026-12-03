@@ -51,6 +51,7 @@ def product_text(product: Product) -> str:
         f"{product.brand} {product.name}",
         f"Category: {product.category.value.replace('_', ' ')}",
         product.summary,
+        "Visual: " + product.visual_description if product.visual_description else "",
         "Features: " + "; ".join(product.features) if product.features else "",
         "Attributes: " + ", ".join(f"{k}={v}" for k, v in product.attributes.items())
         if product.attributes
