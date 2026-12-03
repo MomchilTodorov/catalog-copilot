@@ -15,6 +15,9 @@ python -m venv .venv
 
 # no key needed
 .\.venv\Scripts\python.exe -m catalog_copilot extract --offline
+.\.venv\Scripts\python.exe -m catalog_copilot index
+.\.venv\Scripts\python.exe -m catalog_copilot search "noise cancelling headphones for flights" -k 3
+.\.venv\Scripts\python.exe -m catalog_copilot eval
 .\.venv\Scripts\python.exe -m pytest
 ```
 

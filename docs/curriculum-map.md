@@ -118,7 +118,7 @@ number is not written down, the milestone is not done.
 |---|-----------|------------------|-------------|------|
 | 0 | Repo, config, test harness | - | `pytest` green | done |
 | 1 | Structured extraction | 1.1-1.3, 10.1 | >= 90% valid records, 0 invented specs; 3 prompt variants compared | done (v1) |
-| 1b | LangChain port + prompt study | 1.1-1.3 | Same test suite passes via `ChatPromptTemplate \| model \| JsonOutputParser`; accuracy delta reported | 2 h |
+| 1b | LangChain port + prompt study | 1.1-1.3 | credited: course 1 completed by the learner | done |
 | 2 | Retrieval baseline | 2.1-2.3, 3.1-3.2 | Recall@5 on 20 labelled queries, recorded as `baseline.json` | 4 h |
 | 3 | Multimodal + UI | 5.1-5.3, 2.2, 10.2 | Image captions in the index; eval improves or a written reason why not | 4 h |
 | 4 | Retrieval quality | 4.1-4.2 | Recall@5 vs baseline, latency and cost table | 4 h |

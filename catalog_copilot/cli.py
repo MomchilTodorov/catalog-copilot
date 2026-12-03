@@ -1,7 +1,9 @@
 """Command line entry point.
 
     python -m catalog_copilot extract --offline
-    python -m catalog_copilot extract
+    python -m catalog_copilot index
+    python -m catalog_copilot search "noise cancelling headphones" -k 3
+    python -m catalog_copilot eval
 """
 
 from __future__ import annotations
@@ -10,12 +12,16 @@ import argparse
 import asyncio
 import json
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 from .config import ROOT, Settings
+from .embed import Embedder, get_embedder
+from .evaluate import format_report, load_queries, run_eval
 from .extract import ExtractionError, extract_many, heuristic_extract
 from .llm import LLMError, get_llm
 from .schemas import Product, RawListing
+from .store import VectorStore, product_record, product_text
 
 
 def _dedupe_ids(products: list[Product]) -> list[Product]:
@@ -31,6 +37,24 @@ def _dedupe_ids(products: list[Product]) -> list[Product]:
 def load_listings(path: Path) -> list[RawListing]:
     payload = json.loads(path.read_text(encoding="utf-8"))
     return [RawListing.model_validate(item) for item in payload]
+
+
+def load_products(path: Path) -> list[Product]:
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    return [Product.model_validate(item) for item in payload]
+
+
+def _build_store(products: list[Product], embedder: Embedder) -> VectorStore:
+    vectors = asyncio.run(embedder.embed([product_text(p) for p in products], kind="document"))
+    store = VectorStore()
+    for product, vector in zip(products, vectors):
+        store.add(replace(product_record(product), vector=vector))
+    return store
+
+
+# --------------------------------------------------------------------------- #
+# Commands
+# --------------------------------------------------------------------------- #
 
 
 def cmd_extract(args: argparse.Namespace) -> int:
@@ -71,6 +95,58 @@ def cmd_extract(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_index(args: argparse.Namespace) -> int:
+    settings = Settings.from_env()
+    products = load_products(Path(args.products))
+    embedder = get_embedder(settings)
+    store = _build_store(products, embedder)
+    out = Path(args.output)
+    store.save(out)
+    print(f"Indexed {len(store)} products with {type(embedder).__name__} (dim {embedder.dim}) -> {out}")
+    return 0
+
+
+def cmd_search(args: argparse.Namespace) -> int:
+    settings = Settings.from_env()
+    embedder = get_embedder(settings)
+    store = VectorStore.load(Path(args.index))
+    vector = asyncio.run(embedder.embed([args.query], kind="query"))[0]
+    hits = store.search(vector, k=args.k, category=args.category, max_price=args.max_price)
+
+    if not hits:
+        print("No matches.")
+        return 0
+
+    for rank, hit in enumerate(hits, start=1):
+        meta = hit.record.metadata
+        print(f"{rank}. {hit.score:.3f}  {hit.record.id}")
+        print(f"   {meta['category']:<14} ${meta['price_usd']:,.2f}  ({meta['source_id']})")
+    return 0
+
+
+def cmd_eval(args: argparse.Namespace) -> int:
+    settings = Settings.from_env()
+    products = load_products(Path(args.products))
+    queries = load_queries(Path(args.queries))
+    embedder = get_embedder(settings)
+    store = _build_store(products, embedder)
+
+    report = asyncio.run(run_eval(store, embedder, queries, k=args.k))
+    report["embedder"] = type(embedder).__name__
+
+    print(format_report(report))
+    out = Path(args.output)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    print(f"\nReport -> {out}")
+    return 0
+
+
+# --------------------------------------------------------------------------- #
+# Parser
+# --------------------------------------------------------------------------- #
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="catalog", description="Catalog Copilot")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -81,6 +157,26 @@ def build_parser() -> argparse.ArgumentParser:
     extract.add_argument("--offline", action="store_true", help="Skip the API, use the heuristic stub")
     extract.add_argument("--limit", type=int, default=None)
     extract.set_defaults(func=cmd_extract)
+
+    index = sub.add_parser("index", help="Embed the processed products into a vector store")
+    index.add_argument("--products", default=str(ROOT / "data/processed/products.json"))
+    index.add_argument("--output", default=str(ROOT / "data/index/store.json"))
+    index.set_defaults(func=cmd_index)
+
+    search = sub.add_parser("search", help="Semantic search over the index")
+    search.add_argument("query")
+    search.add_argument("--index", default=str(ROOT / "data/index/store.json"))
+    search.add_argument("-k", type=int, default=5)
+    search.add_argument("--category", default=None)
+    search.add_argument("--max-price", type=float, default=None, dest="max_price")
+    search.set_defaults(func=cmd_search)
+
+    ev = sub.add_parser("eval", help="Score retrieval against the labelled query set")
+    ev.add_argument("--products", default=str(ROOT / "data/processed/products.json"))
+    ev.add_argument("--queries", default=str(ROOT / "data/eval/queries.json"))
+    ev.add_argument("--output", default=str(ROOT / "data/processed/eval.json"))
+    ev.add_argument("-k", type=int, default=5)
+    ev.set_defaults(func=cmd_eval)
 
     return parser
 
