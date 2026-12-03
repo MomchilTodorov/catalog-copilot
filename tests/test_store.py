@@ -85,4 +85,6 @@ def test_product_text_and_metadata_carry_ranking_signals():
         "category": "headphones",
         "price_usd": 349.99,
         "brand": "Sony",
+        "name": "Sony WH-1000XM5",
+        "image": None,
     }

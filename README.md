@@ -15,9 +15,11 @@ python -m venv .venv
 
 # no key needed
 .\.venv\Scripts\python.exe -m catalog_copilot extract --offline
+.\.venv\Scripts\python.exe -m catalog_copilot caption
 .\.venv\Scripts\python.exe -m catalog_copilot index
 .\.venv\Scripts\python.exe -m catalog_copilot search "noise cancelling headphones for flights" -k 3
 .\.venv\Scripts\python.exe -m catalog_copilot eval
+.\.venv\Scripts\python.exe -m catalog_copilot.app      # http://127.0.0.1:7860
 .\.venv\Scripts\python.exe -m pytest
 ```
 
@@ -38,9 +40,9 @@ Full mapping to all 30 official modules and the verification rubric:
 | 0 | Repo, config, test harness | - | done |
 | 1 | Structured extraction: raw text -> validated `Product` | 1 | done |
 | 1b | LangChain port + prompt experiment | 1 | next |
-| 2 | Embeddings, vector store, retrieval baseline + eval | 2 | |
-| 3 | Multimodal index + Gradio UI | 2 | |
-| 4 | Retrieval quality: hybrid search, reranking, HNSW | 2 | |
+| 2 | Embeddings, vector store, retrieval baseline + eval | 2 | done |
+| 3 | Multimodal index + Gradio UI | 2 | done |
+| 4 | Retrieval quality: hybrid search, reranking, HNSW | 2 | next |
 | 5 | Tool calling agent | 3 | |
 | 6 | LangGraph orchestration + multi-agent | 3 | |
 | 7 | Framework comparison (CrewAI) | 3 | |
@@ -55,9 +57,15 @@ catalog_copilot/
   config.py    env -> Settings, read once
   llm.py       Gemini / OpenRouter / mock behind one protocol
   extract.py   prompt, repair loop, offline heuristic
-  cli.py       python -m catalog_copilot extract ...
+  embed.py     Gemini embeddings / deterministic hashing
+  store.py     cosine search, metadata filters, JSON persistence
+  evaluate.py  Recall@k, MRR, report
+  vision.py    image captions (Gemini vision / offline echo)
+  app.py       Gradio UI
+  cli.py       python -m catalog_copilot <command>
 data/raw/      messy supplier listings + placeholder images
-tests/         schema, provider, extraction tests
+data/eval/     20 labelled queries
+tests/         schema, provider, extraction, retrieval, eval, vision
 ```
 
 ## Design notes

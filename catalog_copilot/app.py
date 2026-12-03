@@ -1,0 +1,109 @@
+"""Gradio UI.
+
+Deliberately thin: all the intelligence is in `store`, `embed` and (later)
+`agents`. The UI's only job is to turn a query into a ranked list and show it.
+
+    python -m catalog_copilot.app
+"""
+
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+
+import gradio as gr
+
+from .config import ROOT, Settings
+from .embed import Embedder, get_embedder
+from .store import VectorStore
+
+
+def _gallery(hits) -> list[tuple[str, str]]:
+    items: list[tuple[str, str]] = []
+    for hit in hits:
+        image = hit.record.metadata.get("image")
+        if not image:
+            continue
+        path = ROOT / image
+        if path.exists():
+            items.append((str(path), f"{hit.record.metadata['name']}  ({hit.score:.2f})"))
+    return items
+
+
+def _details(hits) -> str:
+    if not hits:
+        return "No matches. Try a broader query."
+    lines = []
+    for rank, hit in enumerate(hits, start=1):
+        meta = hit.record.metadata
+        lines.append(
+            f"**{rank}. {meta['name']}**  \n"
+            f"`{meta['category']}` · ${meta['price_usd']:,.2f} · score **{hit.score:.3f}**  \n"
+            f"<sub>source {meta['source_id']}</sub>"
+        )
+    return "\n\n".join(lines)
+
+
+def build_app(store: VectorStore, embedder: Embedder, settings: Settings) -> gr.Blocks:
+    categories = sorted({r.metadata["category"] for r in store._records})
+
+    async def search(query: str, k: int, category: str, max_price: float | None):
+        if not query or not query.strip():
+            return [], "Type a query first."
+        vector = (await embedder.embed([query], kind="query"))[0]
+        hits = store.search(
+            vector,
+            k=int(k),
+            category=None if category in (None, "all") else category,
+            max_price=max_price or None,
+        )
+        return _gallery(hits), _details(hits)
+
+    mode = "offline (hashing embeddings)" if settings.offline or not settings.api_key else f"Gemini ({settings.llm_model})"
+
+    with gr.Blocks(title="Catalog Copilot") as demo:
+        gr.Markdown(
+            "## Catalog Copilot\n"
+            "Semantic search over the product catalog. "
+            f"Embeddings: **{mode}** · indexed products: **{len(store)}**"
+        )
+        query = gr.Textbox(
+            label="What are you looking for?",
+            placeholder="noise cancelling headphones for flights under 400",
+            autofocus=True,
+        )
+        with gr.Row():
+            k = gr.Slider(1, 10, value=5, step=1, label="Results")
+            category = gr.Dropdown(["all", *categories], value="all", label="Category")
+            max_price = gr.Number(value=None, label="Max price (USD)", minimum=0)
+
+        button = gr.Button("Search", variant="primary")
+        gallery = gr.Gallery(label="Matches", columns=3, height="auto")
+        details = gr.Markdown()
+
+        button.click(search, [query, k, category, max_price], [gallery, details])
+        query.submit(search, [query, k, category, max_price], [gallery, details])
+
+    return demo
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(prog="catalog-app")
+    parser.add_argument("--index", default=str(ROOT / "data/index/store.json"))
+    parser.add_argument("--port", type=int, default=7860)
+    parser.add_argument("--share", action="store_true")
+    args = parser.parse_args()
+
+    settings = Settings.from_env()
+    store = VectorStore.load(Path(args.index))
+    embedder = get_embedder(settings)
+
+    build_app(store, embedder, settings).launch(
+        server_name="127.0.0.1",
+        server_port=args.port,
+        share=args.share,
+    )
+
+
+if __name__ == "__main__":
+    main()

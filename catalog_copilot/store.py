@@ -72,6 +72,8 @@ def product_record(product: Product) -> Record:
             "category": product.category.value,
             "price_usd": product.price_usd,
             "brand": product.brand,
+            "name": product.name,
+            "image": product.image_paths[0] if product.image_paths else None,
         },
         vector=[],
     )
