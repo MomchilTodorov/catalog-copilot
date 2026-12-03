@@ -27,18 +27,22 @@ copy .env.example .env      # then paste GEMINI_API_KEY=... into .env
 
 ## Milestones
 
+Full mapping to all 30 official modules and the verification rubric:
+[`docs/curriculum-map.md`](docs/curriculum-map.md).
+
 | # | Milestone | Capstone module | State |
 |---|-----------|-----------------|-------|
 | 0 | Repo, config, test harness | - | done |
 | 1 | Structured extraction: raw text -> validated `Product` | 1 | done |
-| 2 | Embeddings + vector store + retrieval eval | 2 | next |
-| 3 | Multimodal: image descriptions in the index, Gradio UI | 2 | |
-| 4 | Retrieval quality: hybrid search, reranking, filtering | 2 | |
-| 5 | Tool-calling agent, then a LangGraph state machine | 3 | |
-| 6 | Multi-agent: planner + retriever + critic | 3 | |
-| 7 | Framework comparison (CrewAI) on the same workflow | 3 | |
-| 8 | MCP server exposing search/recommend/compare tools | 4 | |
-| 9 | Capstone integration, eval report, demo | 5 | |
+| 1b | LangChain port + prompt experiment | 1 | next |
+| 2 | Embeddings, vector store, retrieval baseline + eval | 2 | |
+| 3 | Multimodal index + Gradio UI | 2 | |
+| 4 | Retrieval quality: hybrid search, reranking, HNSW | 2 | |
+| 5 | Tool calling agent | 3 | |
+| 6 | LangGraph orchestration + multi-agent | 3 | |
+| 7 | Framework comparison (CrewAI) | 3 | |
+| 8 | MCP server + client | 4 | |
+| 9 | Integration, eval report, demo | 5 | |
 
 ## Layout
 
