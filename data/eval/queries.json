@@ -1,85 +1,473 @@
 [
   {
     "query": "wireless noise cancelling headphones for a noisy office",
-    "expected": ["src-001", "src-002"]
+    "expected": [
+      "src-001",
+      "src-002"
+    ],
+    "note": "hand-labelled against the original 16 products"
   },
   {
     "query": "lightweight laptop for a student who writes a lot",
-    "expected": ["src-003"]
+    "expected": [
+      "src-003"
+    ],
+    "note": "hand-labelled against the original 16 products"
   },
   {
     "query": "compact laptop with 32GB RAM for software development",
-    "expected": ["src-004"]
+    "expected": [
+      "src-004"
+    ],
+    "note": "hand-labelled against the original 16 products"
   },
   {
     "query": "camera for street photography with in-body stabilisation",
-    "expected": ["src-005"]
+    "expected": [
+      "src-005"
+    ],
+    "note": "hand-labelled against the original 16 products"
   },
   {
     "query": "full-frame camera for video and photos",
-    "expected": ["src-006"]
+    "expected": [
+      "src-006"
+    ],
+    "note": "hand-labelled against the original 16 products"
   },
   {
     "query": "espresso machine with a built-in grinder",
-    "expected": ["src-007"]
+    "expected": [
+      "src-007"
+    ],
+    "note": "hand-labelled against the original 16 products"
   },
   {
     "query": "coffee grinder for pour-over",
-    "expected": ["src-008"]
+    "expected": [
+      "src-008"
+    ],
+    "note": "hand-labelled against the original 16 products"
   },
   {
     "query": "cushioned running shoes for recovery runs",
-    "expected": ["src-009"]
+    "expected": [
+      "src-009"
+    ],
+    "note": "hand-labelled against the original 16 products"
   },
   {
     "query": "neutral daily running shoe for tempo runs",
-    "expected": ["src-010"]
+    "expected": [
+      "src-010"
+    ],
+    "note": "hand-labelled against the original 16 products"
   },
   {
     "query": "camera bag that also carries a laptop",
-    "expected": ["src-011"]
+    "expected": [
+      "src-011"
+    ],
+    "note": "hand-labelled against the original 16 products"
   },
   {
     "query": "lightweight daypack for hiking",
-    "expected": ["src-012"]
+    "expected": [
+      "src-012"
+    ],
+    "note": "hand-labelled against the original 16 products"
   },
   {
     "query": "4K monitor for a designer on a MacBook",
-    "expected": ["src-013"]
+    "expected": [
+      "src-013"
+    ],
+    "note": "hand-labelled against the original 16 products"
   },
   {
     "query": "mechanical keyboard for developers",
-    "expected": ["src-014"]
+    "expected": [
+      "src-014"
+    ],
+    "note": "hand-labelled against the original 16 products"
   },
   {
     "query": "GPS running watch for triathlon training",
-    "expected": ["src-015"]
+    "expected": [
+      "src-015"
+    ],
+    "note": "hand-labelled against the original 16 products"
   },
   {
     "query": "smart speaker for multi-room audio",
-    "expected": ["src-016"]
+    "expected": [
+      "src-016"
+    ],
+    "note": "hand-labelled against the original 16 products"
   },
   {
     "query": "headphones for long flights",
-    "expected": ["src-002"]
+    "expected": [
+      "src-002"
+    ],
+    "note": "hand-labelled against the original 16 products"
   },
   {
     "query": "something to make coffee at home under 400 dollars",
-    "expected": ["src-008"],
-    "max_price": 400
+    "expected": [
+      "src-008"
+    ],
+    "max_price": 400,
+    "note": "hand-labelled against the original 16 products"
   },
   {
     "query": "portable computer under 1200",
-    "expected": ["src-003"],
-    "max_price": 1200
+    "expected": [
+      "src-003"
+    ],
+    "max_price": 1200,
+    "note": "hand-labelled against the original 16 products"
   },
   {
     "query": "shoes for easy runs",
-    "expected": ["src-009"],
-    "category": "running_shoes"
+    "expected": [
+      "src-009"
+    ],
+    "category": "running_shoes",
+    "note": "hand-labelled against the original 16 products"
   },
   {
     "query": "audio device for the living room",
-    "expected": ["src-016"]
+    "expected": [
+      "src-016"
+    ],
+    "note": "hand-labelled against the original 16 products"
+  },
+  {
+    "query": "over-ear headphones that mute an open-plan office",
+    "expected": [
+      "src-018",
+      "src-019",
+      "src-020",
+      "src-001",
+      "src-002"
+    ],
+    "note": "derived by filter from data/reference/products.json"
+  },
+  {
+    "query": "light wireless headphones I can wear all day",
+    "expected": [
+      "src-017",
+      "src-022",
+      "src-023",
+      "src-026"
+    ],
+    "note": "derived by filter from data/reference/products.json"
+  },
+  {
+    "query": "wired headphones for listening at home",
+    "expected": [
+      "src-025"
+    ],
+    "note": "derived by filter from data/reference/products.json"
+  },
+  {
+    "query": "earbuds for running that stay in my ears",
+    "expected": [
+      "src-023",
+      "src-026"
+    ],
+    "note": "derived by filter from data/reference/products.json"
+  },
+  {
+    "query": "cheap headphones for a student",
+    "expected": [
+      "src-021"
+    ],
+    "note": "derived by filter from data/reference/products.json"
+  },
+  {
+    "query": "a laptop I can carry all day without noticing it",
+    "expected": [
+      "src-003",
+      "src-004",
+      "src-027",
+      "src-028"
+    ],
+    "note": "derived by filter from data/reference/products.json"
+  },
+  {
+    "query": "32 GB of memory for running containers locally",
+    "expected": [
+      "src-028",
+      "src-034",
+      "src-004"
+    ],
+    "note": "derived by filter from data/reference/products.json"
+  },
+  {
+    "query": "a big 17-inch desktop replacement for gaming",
+    "expected": [
+      "src-034"
+    ],
+    "note": "derived by filter from data/reference/products.json"
+  },
+  {
+    "query": "a cheap laptop for a student under 700",
+    "expected": [
+      "src-031"
+    ],
+    "note": "derived by filter from data/reference/products.json"
+  },
+  {
+    "query": "a camera with in-body stabilisation for handheld video",
+    "expected": [
+      "src-036",
+      "src-038",
+      "src-039",
+      "src-040",
+      "src-005"
+    ],
+    "note": "derived by filter from data/reference/products.json"
+  },
+  {
+    "query": "full-frame camera that works in low light",
+    "expected": [
+      "src-036",
+      "src-039",
+      "src-043",
+      "src-006"
+    ],
+    "note": "derived by filter from data/reference/products.json"
+  },
+  {
+    "query": "40 megapixel camera for street photography",
+    "expected": [
+      "src-040",
+      "src-005"
+    ],
+    "note": "derived by filter from data/reference/products.json"
+  },
+  {
+    "query": "first camera for a beginner on a budget",
+    "expected": [
+      "src-041"
+    ],
+    "note": "derived by filter from data/reference/products.json"
+  },
+  {
+    "query": "espresso machine that grinds the beans itself",
+    "expected": [
+      "src-050",
+      "src-007"
+    ],
+    "note": "derived by filter from data/reference/products.json"
+  },
+  {
+    "query": "pour-over setup for one cup",
+    "expected": [
+      "src-047"
+    ],
+    "note": "derived by filter from data/reference/products.json"
+  },
+  {
+    "query": "drip coffee maker for an office kitchen",
+    "expected": [
+      "src-046",
+      "src-051"
+    ],
+    "note": "derived by filter from data/reference/products.json"
+  },
+  {
+    "query": "maximum cushioning for long road runs",
+    "expected": [
+      "src-053",
+      "src-055",
+      "src-009"
+    ],
+    "note": "derived by filter from data/reference/products.json"
+  },
+  {
+    "query": "trail shoes with grip for technical descents",
+    "expected": [
+      "src-056",
+      "src-059"
+    ],
+    "note": "derived by filter from data/reference/products.json"
+  },
+  {
+    "query": "stability shoes for overpronation",
+    "expected": [
+      "src-057"
+    ],
+    "note": "derived by filter from data/reference/products.json"
+  },
+  {
+    "query": "fast shoes for tempo and race day",
+    "expected": [
+      "src-054",
+      "src-058"
+    ],
+    "note": "derived by filter from data/reference/products.json"
+  },
+  {
+    "query": "backpack that swallows a 16-inch laptop on the commute",
+    "expected": [
+      "src-063",
+      "src-064",
+      "src-067",
+      "src-011"
+    ],
+    "note": "derived by filter from data/reference/products.json"
+  },
+  {
+    "query": "carry-on pack for a two-week trip",
+    "expected": [
+      "src-061"
+    ],
+    "note": "derived by filter from data/reference/products.json"
+  },
+  {
+    "query": "waterproof backpack for cycling in the rain",
+    "expected": [
+      "src-062",
+      "src-063",
+      "src-067"
+    ],
+    "note": "derived by filter from data/reference/products.json"
+  },
+  {
+    "query": "27-inch 5K display for photo editing",
+    "expected": [
+      "src-069",
+      "src-075"
+    ],
+    "note": "derived by filter from data/reference/products.json"
+  },
+  {
+    "query": "4K monitor that charges my laptop over USB-C",
+    "expected": [
+      "src-068",
+      "src-072",
+      "src-073",
+      "src-074",
+      "src-076"
+    ],
+    "note": "derived by filter from data/reference/products.json"
+  },
+  {
+    "query": "high refresh rate monitor for gaming",
+    "expected": [
+      "src-070",
+      "src-071",
+      "src-076"
+    ],
+    "note": "derived by filter from data/reference/products.json"
+  },
+  {
+    "query": "compact mechanical keyboard I can take travelling",
+    "expected": [
+      "src-077",
+      "src-078",
+      "src-081",
+      "src-082",
+      "src-014"
+    ],
+    "note": "derived by filter from data/reference/products.json"
+  },
+  {
+    "query": "hot-swappable keyboard for trying new switches",
+    "expected": [
+      "src-079",
+      "src-080",
+      "src-082",
+      "src-084"
+    ],
+    "note": "derived by filter from data/reference/products.json"
+  },
+  {
+    "query": "full-size wireless keyboard for spreadsheets",
+    "expected": [
+      "src-081"
+    ],
+    "note": "derived by filter from data/reference/products.json"
+  },
+  {
+    "query": "watch with multi-day battery for ultramarathons",
+    "expected": [
+      "src-088",
+      "src-090"
+    ],
+    "note": "derived by filter from data/reference/products.json"
+  },
+  {
+    "query": "triathlon watch with GPS",
+    "expected": [
+      "src-087",
+      "src-091",
+      "src-094"
+    ],
+    "note": "derived by filter from data/reference/products.json"
+  },
+  {
+    "query": "smartwatch for notifications from an iPhone",
+    "expected": [
+      "src-089",
+      "src-092"
+    ],
+    "note": "derived by filter from data/reference/products.json"
+  },
+  {
+    "query": "speaker for multi-room music at home",
+    "expected": [
+      "src-096",
+      "src-098",
+      "src-100",
+      "src-102",
+      "src-016"
+    ],
+    "note": "derived by filter from data/reference/products.json"
+  },
+  {
+    "query": "portable speaker for the beach with long battery",
+    "expected": [
+      "src-095",
+      "src-096",
+      "src-097"
+    ],
+    "note": "derived by filter from data/reference/products.json"
+  },
+  {
+    "query": "small speaker for a bedroom under 100",
+    "expected": [
+      "src-100",
+      "src-101",
+      "src-103"
+    ],
+    "note": "derived by filter from data/reference/products.json"
+  },
+  {
+    "query": "gear for a weekend photography trip",
+    "expected": [
+      "src-011",
+      "src-040"
+    ],
+    "note": "curated gold set (cross-category intent)"
+  },
+  {
+    "query": "set up a quiet desk for video calls",
+    "expected": [
+      "src-002",
+      "src-074"
+    ],
+    "note": "curated gold set (cross-category intent)"
+  },
+  {
+    "query": "train for and race a marathon",
+    "expected": [
+      "src-058",
+      "src-015"
+    ],
+    "note": "curated gold set (cross-category intent)"
   }
 ]

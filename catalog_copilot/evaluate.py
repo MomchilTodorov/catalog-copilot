@@ -1,8 +1,8 @@
 """Retrieval evaluation: the part the certificate skips.
 
-Twenty queries with known-correct products. Recall@k and MRR are cheap to
-compute and impossible to argue with, which is exactly what you need before and
-after every retrieval change.
+Fifty-eight labelled queries. Recall@k and MRR are cheap to compute and
+impossible to argue with, which is exactly what you need before and after every
+retrieval change.
 """
 
 from __future__ import annotations
@@ -11,8 +11,8 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from .embed import Embedder
-from .store import Hit, VectorStore
+from .retrieve import Retriever
+from .store import Hit
 
 
 @dataclass(frozen=True)
@@ -45,16 +45,23 @@ def reciprocal_rank(hits: list[Hit], expected: list[str]) -> float:
 
 
 async def run_eval(
-    store: VectorStore,
-    embedder: Embedder,
+    retriever: Retriever,
     queries: list[EvalQuery],
     k: int = 5,
+    *,
+    vectors: list[list[float]] | None = None,
 ) -> dict:
-    vectors = await embedder.embed([q.query for q in queries], kind="query")
-
+    """Score one retriever. `vectors` lets the caller embed the query set once."""
     results = []
-    for query, vector in zip(queries, vectors):
-        hits = store.search(vector, k=k, category=query.category, max_price=query.max_price)
+    for index, query in enumerate(queries):
+        vector = vectors[index] if vectors is not None else None
+        hits = await retriever.search(
+            query.query,
+            k=k,
+            category=query.category,
+            max_price=query.max_price,
+            vector=vector,
+        )
         results.append(
             {
                 "query": query.query,
@@ -66,12 +73,12 @@ async def run_eval(
         )
 
     return {
+        "retriever": getattr(retriever, "name", type(retriever).__name__),
         "k": k,
         "n": len(results),
-        "corpus_size": len(store),
+        "corpus_size": getattr(retriever, "corpus_size", 0),
         "ceiling": (
-            f"k={k} retrieves {k / len(store):.0%} of the corpus; "
-            "recall is optimistic until the catalog grows"
+            f"k={k} retrieves {k / getattr(retriever, 'corpus_size', 1):.0%} of the corpus"
         ),
         "mean_recall": sum(r["recall"] for r in results) / len(results),
         "mrr": sum(r["rr"] for r in results) / len(results),
@@ -93,4 +100,24 @@ def format_report(report: dict) -> str:
     )
     if report.get("ceiling"):
         lines.append(f"note: {report['ceiling']}")
+    return "\n".join(lines)
+
+
+def format_comparison(reports: dict[str, dict]) -> str:
+    lines = [
+        f"{'retriever':<10} {'recall@' + str(next(iter(reports.values()))['k']):>10} "
+        f"{'MRR':>8}  {'wins':>6}",
+        "-" * 40,
+    ]
+    baseline = reports.get("dense") or next(iter(reports.values()))
+    wins = {name: 0 for name in reports}
+    for index in range(len(baseline["results"])):
+        best = max(reports, key=lambda name: reports[name]["results"][index]["rr"])
+        wins[best] += 1
+
+    for name, report in reports.items():
+        lines.append(
+            f"{name:<10} {report['mean_recall']:>9.1%} {report['mrr']:>8.3f}  "
+            f"{wins[name]:>3}/{report['n']}"
+        )
     return "\n".join(lines)

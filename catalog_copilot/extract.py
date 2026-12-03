@@ -198,7 +198,13 @@ def heuristic_extract(listing: RawListing) -> Product:
 
     brand = next((b for b in _BRANDS if b.lower() in lowered), None)
     if brand is None:
-        raise ExtractionError(f"{listing.source_id}: no known brand found")
+        # The stub has no brand dictionary for a 103-item catalogue, and a
+        # hard-coded list would rot. A supplier listing starts with the brand,
+        # so take the first capitalised token of the name.
+        head = _name_from(text).split()
+        if not head or not head[0][:1].isupper():
+            raise ExtractionError(f"{listing.source_id}: no brand found")
+        brand = head[0]
 
     name = _name_from(text)
 

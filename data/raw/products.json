@@ -2,81 +2,722 @@
   {
     "source_id": "src-001",
     "raw_text": "Sony WH-1000XM5 - wireless over-ear noise cancelling headphones. Industry-leading ANC, 30-hour battery, and a 3-minute quick charge gives 3 hours. Weight 250 g. Finish: Midnight Black. Price 349.99 USD. Best for commuters and open offices.",
-    "image_paths": ["data/raw/images/src-001.png"]
+    "image_paths": [
+      "data/raw/images/src-001.png"
+    ]
   },
   {
     "source_id": "src-002",
     "raw_text": "Bose QuietComfort Ultra Headphones. Over-ear, immersive audio, 24 h battery. Colour: White Smoke. Costs $429.00. Great for long flights and noisy offices.",
-    "image_paths": ["data/raw/images/src-002.png"]
+    "image_paths": [
+      "data/raw/images/src-002.png"
+    ]
   },
   {
     "source_id": "src-003",
     "raw_text": "Apple MacBook Air 13-inch (M3, 2024). 8-core CPU, 16 GB unified memory, 512 GB SSD, 18-hour battery, 1.24 kg. Price: $1,099.00. For students, writers and light developers.",
-    "image_paths": ["data/raw/images/src-003.png"]
+    "image_paths": [
+      "data/raw/images/src-003.png"
+    ]
   },
   {
     "source_id": "src-004",
     "raw_text": "Dell XPS 13 Plus laptop, Intel Core Ultra 7, 32 GB RAM, 1 TB SSD, 13.4-inch OLED. $1,299.99. Silver. Aimed at developers and power users who want a compact machine.",
-    "image_paths": ["data/raw/images/src-004.png"]
+    "image_paths": [
+      "data/raw/images/src-004.png"
+    ]
   },
   {
     "source_id": "src-005",
     "raw_text": "Fujifilm X-T5 mirrorless camera body. 40.2 MP APS-C sensor, 6.3K video, in-body stabilisation, 557 g. Price 1,699.00 USD. Black. For street and landscape photographers.",
-    "image_paths": ["data/raw/images/src-005.png"]
+    "image_paths": [
+      "data/raw/images/src-005.png"
+    ]
   },
   {
     "source_id": "src-006",
     "raw_text": "Canon EOS R8 - full-frame mirrorless body, 24.2 MP, 4K 60p, 461 g. Costs $1,499.00. Ideal for hybrid shooters moving up from DSLRs.",
-    "image_paths": ["data/raw/images/src-006.png"]
+    "image_paths": [
+      "data/raw/images/src-006.png"
+    ]
   },
   {
     "source_id": "src-007",
     "raw_text": "Breville Barista Express espresso machine. Built-in conical burr grinder, 15-bar pump, manual steam wand. Price: $699.95. Stainless steel. For home baristas who want to grind and brew in one machine.",
-    "image_paths": ["data/raw/images/src-007.png"]
+    "image_paths": [
+      "data/raw/images/src-007.png"
+    ]
   },
   {
     "source_id": "src-008",
     "raw_text": "Fellow Ode Brew Grinder Gen 2. 64 mm flat burrs, 31 grind settings, 1.5 kg. $365.00. Matte Black. Suits pour-over and drip coffee drinkers.",
-    "image_paths": ["data/raw/images/src-008.png"]
+    "image_paths": [
+      "data/raw/images/src-008.png"
+    ]
   },
   {
     "source_id": "src-009",
     "raw_text": "Hoka Clifton 9 running shoes. Max-cushion daily trainer, 218 g, 5 mm drop. Price $145.00. Colour: Frost. For easy runs and recovery days.",
-    "image_paths": ["data/raw/images/src-009.png"]
+    "image_paths": [
+      "data/raw/images/src-009.png"
+    ]
   },
   {
     "source_id": "src-010",
     "raw_text": "Nike Pegasus 41 - neutral daily running shoe with ReactX foam and an Air Zoom unit, 8 mm drop, 285 g. Costs $140.00. White. Best for tempo runs and everyday mileage.",
-    "image_paths": ["data/raw/images/src-010.png"]
+    "image_paths": [
+      "data/raw/images/src-010.png"
+    ]
   },
   {
     "source_id": "src-011",
     "raw_text": "Peak Design Everyday Backpack 20L. Weatherproof recycled shell, magnetic latches, 1.3 kg. $279.95. Charcoal. For photographers and commuters carrying a laptop plus camera.",
-    "image_paths": ["data/raw/images/src-011.png"]
+    "image_paths": [
+      "data/raw/images/src-011.png"
+    ]
   },
   {
     "source_id": "src-012",
     "raw_text": "Osprey Talon 22 daypack. 22 L, AirScape back panel, 0.9 kg. Price 150.00 USD. Black. For day hikes and fast trail missions.",
-    "image_paths": ["data/raw/images/src-012.png"]
+    "image_paths": [
+      "data/raw/images/src-012.png"
+    ]
   },
   {
     "source_id": "src-013",
     "raw_text": "LG UltraFine 27UP850 27-inch 4K monitor. 3840x2160 IPS, 96% DCI-P3, USB-C 96 W power delivery, 5.9 kg. $699.00. Silver. For designers and MacBook users.",
-    "image_paths": ["data/raw/images/src-013.png"]
+    "image_paths": [
+      "data/raw/images/src-013.png"
+    ]
   },
   {
     "source_id": "src-014",
     "raw_text": "Keychron Q1 Pro mechanical keyboard, 75% layout, gasket mount, wireless, hot-swappable, aluminium body, 1.6 kg. Price: $199.00. Carbon Black. For developers and typists who want a heavy board.",
-    "image_paths": ["data/raw/images/src-014.png"]
+    "image_paths": [
+      "data/raw/images/src-014.png"
+    ]
   },
   {
     "source_id": "src-015",
     "raw_text": "Garmin Forerunner 265 GPS running watch. AMOLED display, 13-day battery, multi-band GPS, 47 g. $449.99. Black. For runners and triathletes training with structured plans.",
-    "image_paths": ["data/raw/images/src-015.png"]
+    "image_paths": [
+      "data/raw/images/src-015.png"
+    ]
   },
   {
     "source_id": "src-016",
     "raw_text": "Sonos Era 100 smart speaker. Stereo pair capable, Wi-Fi 6, Bluetooth 5.0, 1.85 kg. Price 249.00 USD. Black. For rooms where you want multi-room audio without a soundbar.",
-    "image_paths": ["data/raw/images/src-016.png"]
+    "image_paths": [
+      "data/raw/images/src-016.png"
+    ]
+  },
+  {
+    "source_id": "src-017",
+    "raw_text": "Sony WH-CH720N - wireless over-ear headphones. ANC: light. Battery 35 h. Weight 192 g. Colour: black. Price: $149.99. Best for commuters.",
+    "image_paths": [
+      "data/raw/images/src-017.png"
+    ]
+  },
+  {
+    "source_id": "src-018",
+    "raw_text": "Bose QuietComfort SE - wireless over-ear headphones. ANC: strong. Battery 24 h. Weight 240 g. Colour: white. RRP $249.00. Best for travellers.",
+    "image_paths": [
+      "data/raw/images/src-018.png"
+    ]
+  },
+  {
+    "source_id": "src-019",
+    "raw_text": "Sennheiser Momentum 4 - wireless over-ear headphones. ANC: strong. Battery 60 h. Weight 293 g. Colour: graphite. Costs $299.95. Best for travellers.",
+    "image_paths": [
+      "data/raw/images/src-019.png"
+    ]
+  },
+  {
+    "source_id": "src-020",
+    "raw_text": "Apple AirPods Max - wireless over-ear headphones. ANC: strong. Battery 20 h. Weight 385 g. Colour: silver. Selling at $549.00 USD. Best for open offices.",
+    "image_paths": [
+      "data/raw/images/src-020.png"
+    ]
+  },
+  {
+    "source_id": "src-021",
+    "raw_text": "JBL Tune 520BT - wireless on-ear headphones. ANC: none. Battery 57 h. Weight 160 g. Colour: blue. Price: $49.95. Best for students.",
+    "image_paths": [
+      "data/raw/images/src-021.png"
+    ]
+  },
+  {
+    "source_id": "src-022",
+    "raw_text": "Anker Soundcore Space One - wireless over-ear headphones. ANC: light. Battery 40 h. Weight 260 g. Colour: black. RRP $99.99. Best for commuters.",
+    "image_paths": [
+      "data/raw/images/src-022.png"
+    ]
+  },
+  {
+    "source_id": "src-023",
+    "raw_text": "Sony WF-C700N - wireless in-ear headphones. ANC: light. Battery 15 h. Weight 46 g. Colour: black. Costs $119.99. Best for runners.",
+    "image_paths": [
+      "data/raw/images/src-023.png"
+    ]
+  },
+  {
+    "source_id": "src-024",
+    "raw_text": "Beats Studio Pro - wireless over-ear headphones. ANC: strong. Battery 40 h. Weight 260 g. Colour: navy. Selling at $349.99 USD. Best for creators.",
+    "image_paths": [
+      "data/raw/images/src-024.png"
+    ]
+  },
+  {
+    "source_id": "src-025",
+    "raw_text": "Sennheiser HD 599 - wireless over-ear headphones. ANC: none. Battery 0 h. Weight 250 g. Colour: brown. Price: $179.95. Best for home listening.",
+    "image_paths": [
+      "data/raw/images/src-025.png"
+    ]
+  },
+  {
+    "source_id": "src-026",
+    "raw_text": "Nothing Ear (a) - wireless in-ear headphones. ANC: light. Battery 9 h. Weight 51 g. Colour: white. RRP $99.00. Best for commuters.",
+    "image_paths": [
+      "data/raw/images/src-026.png"
+    ]
+  },
+  {
+    "source_id": "src-027",
+    "raw_text": "Apple MacBook Air 13 (M3). 13.6\" display, Apple M3, 16 GB RAM, 512 GB SSD, 18 h battery, 1.24 kg. Costs $1,099.00. For students.",
+    "image_paths": [
+      "data/raw/images/src-027.png"
+    ]
+  },
+  {
+    "source_id": "src-028",
+    "raw_text": "Lenovo ThinkPad X1 Carbon Gen 12. 14.0\" display, Intel Core Ultra 5, 32 GB RAM, 512 GB SSD, 15 h battery, 1.09 kg. Selling at $1,649.00 USD. For business travellers.",
+    "image_paths": [
+      "data/raw/images/src-028.png"
+    ]
+  },
+  {
+    "source_id": "src-029",
+    "raw_text": "Asus Zenbook 14 OLED. 14.0\" display, AMD Ryzen 7, 16 GB RAM, 512 GB SSD, 14 h battery, 1.28 kg. Price: $899.99. For students.",
+    "image_paths": [
+      "data/raw/images/src-029.png"
+    ]
+  },
+  {
+    "source_id": "src-030",
+    "raw_text": "Apple MacBook Pro 14 (M3 Pro). 14.2\" display, Apple M3 Pro, 18 GB RAM, 512 GB SSD, 17 h battery, 1.61 kg. RRP $1,999.00. For video editors.",
+    "image_paths": [
+      "data/raw/images/src-030.png"
+    ]
+  },
+  {
+    "source_id": "src-031",
+    "raw_text": "Acer Aspire 5. 15.6\" display, Intel Core i5, 8 GB RAM, 256 GB SSD, 8 h battery, 1.78 kg. Costs $549.99. For students.",
+    "image_paths": [
+      "data/raw/images/src-031.png"
+    ]
+  },
+  {
+    "source_id": "src-032",
+    "raw_text": "HP Spectre x360 14. 13.5\" display, Intel Core Ultra 7, 16 GB RAM, 1024 GB SSD, 13 h battery, 1.36 kg. Selling at $1,449.99 USD. For designers.",
+    "image_paths": [
+      "data/raw/images/src-032.png"
+    ]
+  },
+  {
+    "source_id": "src-033",
+    "raw_text": "Framework Laptop 13. 13.5\" display, AMD Ryzen 5, 16 GB RAM, 512 GB SSD, 11 h battery, 1.3 kg. Price: $1,049.00. For developers.",
+    "image_paths": [
+      "data/raw/images/src-033.png"
+    ]
+  },
+  {
+    "source_id": "src-034",
+    "raw_text": "MSI Raider GE78. 17.0\" display, Intel Core i9, 32 GB RAM, 2048 GB SSD, 6 h battery, 3.1 kg. RRP $2,499.00. For gamers.",
+    "image_paths": [
+      "data/raw/images/src-034.png"
+    ]
+  },
+  {
+    "source_id": "src-035",
+    "raw_text": "Microsoft Surface Laptop Go 3. 12.4\" display, Intel Core i5, 8 GB RAM, 256 GB SSD, 10 h battery, 1.13 kg. Costs $799.99. For students.",
+    "image_paths": [
+      "data/raw/images/src-035.png"
+    ]
+  },
+  {
+    "source_id": "src-036",
+    "raw_text": "Sony A7 IV mirrorless. full-frame 33MP. IBIS: yes. Video up to 4k60. 659 g body only. Selling at $2,499.00 USD. Great for hybrid shooters.",
+    "image_paths": [
+      "data/raw/images/src-036.png"
+    ]
+  },
+  {
+    "source_id": "src-037",
+    "raw_text": "Nikon Z50 II mirrorless. aps-c 21MP. IBIS: no. Video up to 4k30. 495 g body only. Price: $909.00. Great for travellers.",
+    "image_paths": [
+      "data/raw/images/src-037.png"
+    ]
+  },
+  {
+    "source_id": "src-038",
+    "raw_text": "OM System OM-5 mirrorless. m43 20MP. IBIS: yes. Video up to 4k30. 414 g body only. RRP $1,199.00. Great for hikers.",
+    "image_paths": [
+      "data/raw/images/src-038.png"
+    ]
+  },
+  {
+    "source_id": "src-039",
+    "raw_text": "Panasonic Lumix S5 II mirrorless. full-frame 24MP. IBIS: yes. Video up to 6k. 740 g body only. Costs $1,999.00. Great for video work.",
+    "image_paths": [
+      "data/raw/images/src-039.png"
+    ]
+  },
+  {
+    "source_id": "src-040",
+    "raw_text": "Fujifilm X100VI mirrorless. aps-c 40MP. IBIS: yes. Video up to 6k. 521 g body only. Selling at $1,599.00 USD. Great for street photography.",
+    "image_paths": [
+      "data/raw/images/src-040.png"
+    ]
+  },
+  {
+    "source_id": "src-041",
+    "raw_text": "Canon EOS R50 mirrorless. aps-c 24MP. IBIS: no. Video up to 4k30. 375 g body only. Price: $679.00. Great for beginners.",
+    "image_paths": [
+      "data/raw/images/src-041.png"
+    ]
+  },
+  {
+    "source_id": "src-042",
+    "raw_text": "Sony ZV-E10 II mirrorless. aps-c 26MP. IBIS: no. Video up to 4k60. 377 g body only. RRP $998.00. Great for vloggers.",
+    "image_paths": [
+      "data/raw/images/src-042.png"
+    ]
+  },
+  {
+    "source_id": "src-043",
+    "raw_text": "Nikon Z6 III mirrorless. full-frame 24MP. IBIS: yes. Video up to 6k. 760 g body only. Costs $2,499.00. Great for hybrid shooters.",
+    "image_paths": [
+      "data/raw/images/src-043.png"
+    ]
+  },
+  {
+    "source_id": "src-044",
+    "raw_text": "De'Longhi Dedica Arte. espresso, grinder: none, 15 bar, 1 cup capacity, milk: wand. Selling at $299.00 USD. Suited to small kitchens.",
+    "image_paths": [
+      "data/raw/images/src-044.png"
+    ]
+  },
+  {
+    "source_id": "src-045",
+    "raw_text": "Gaggia Classic Evo. espresso, grinder: none, 9 bar, 1 cup capacity, milk: wand. Price: $499.00. Suited to home baristas.",
+    "image_paths": [
+      "data/raw/images/src-045.png"
+    ]
+  },
+  {
+    "source_id": "src-046",
+    "raw_text": "Technivorm Moccamaster KBGV. drip, grinder: none, 0 bar, 10 cup capacity, milk: none. RRP $349.00. Suited to office kitchens.",
+    "image_paths": [
+      "data/raw/images/src-046.png"
+    ]
+  },
+  {
+    "source_id": "src-047",
+    "raw_text": "Hario V60 Ceramic. pour over, grinder: none, 0 bar, 1 cup capacity, milk: none. Costs $25.00. Suited to pour-over brewing.",
+    "image_paths": [
+      "data/raw/images/src-047.png"
+    ]
+  },
+  {
+    "source_id": "src-048",
+    "raw_text": "Baratza Encore ESP. grinder, grinder: built-in, 0 bar, 0 cup capacity, milk: none. Selling at $199.00 USD. Suited to espresso grinding.",
+    "image_paths": [
+      "data/raw/images/src-048.png"
+    ]
+  },
+  {
+    "source_id": "src-049",
+    "raw_text": "Breville Bambino Plus. espresso, grinder: none, 9 bar, 1 cup capacity, milk: auto. Price: $499.95. Suited to small kitchens.",
+    "image_paths": [
+      "data/raw/images/src-049.png"
+    ]
+  },
+  {
+    "source_id": "src-050",
+    "raw_text": "Philips 3200 LatteGo. espresso, grinder: built-in, 15 bar, 2 cup capacity, milk: auto. RRP $549.00. Suited to busy mornings.",
+    "image_paths": [
+      "data/raw/images/src-050.png"
+    ]
+  },
+  {
+    "source_id": "src-051",
+    "raw_text": "OXO Brew 8-Cup. drip, grinder: none, 0 bar, 8 cup capacity, milk: none. Costs $199.95. Suited to office kitchens.",
+    "image_paths": [
+      "data/raw/images/src-051.png"
+    ]
+  },
+  {
+    "source_id": "src-052",
+    "raw_text": "Brooks Ghost 16 running shoe - road, neutral cushion, 12mm drop, 269g, neutral support. Selling at $140.00 USD. Best for daily training.",
+    "image_paths": [
+      "data/raw/images/src-052.png"
+    ]
+  },
+  {
+    "source_id": "src-053",
+    "raw_text": "Asics Gel-Nimbus 26 running shoe - road, max cushion, 8mm drop, 290g, neutral support. Price: $160.00. Best for long runs.",
+    "image_paths": [
+      "data/raw/images/src-053.png"
+    ]
+  },
+  {
+    "source_id": "src-054",
+    "raw_text": "Saucony Endorphin Speed 4 running shoe - road, firm cushion, 8mm drop, 224g, neutral support. RRP $170.00. Best for tempo runs.",
+    "image_paths": [
+      "data/raw/images/src-054.png"
+    ]
+  },
+  {
+    "source_id": "src-055",
+    "raw_text": "New Balance Fresh Foam 1080v13 running shoe - road, max cushion, 6mm drop, 269g, neutral support. Costs $165.00. Best for long runs.",
+    "image_paths": [
+      "data/raw/images/src-055.png"
+    ]
+  },
+  {
+    "source_id": "src-056",
+    "raw_text": "Hoka Speedgoat 6 running shoe - trail, max cushion, 5mm drop, 278g, neutral support. Selling at $155.00 USD. Best for technical trails.",
+    "image_paths": [
+      "data/raw/images/src-056.png"
+    ]
+  },
+  {
+    "source_id": "src-057",
+    "raw_text": "Brooks Adrenaline GTS 24 running shoe - road, neutral cushion, 12mm drop, 283g, stability support. Price: $140.00. Best for overpronators.",
+    "image_paths": [
+      "data/raw/images/src-057.png"
+    ]
+  },
+  {
+    "source_id": "src-058",
+    "raw_text": "Nike Vaporfly 3 running shoe - road, firm cushion, 8mm drop, 196g, neutral support. RRP $250.00. Best for race day.",
+    "image_paths": [
+      "data/raw/images/src-058.png"
+    ]
+  },
+  {
+    "source_id": "src-059",
+    "raw_text": "Altra Lone Peak 8 running shoe - trail, max cushion, 0mm drop, 295g, neutral support. Costs $150.00. Best for ultra trails.",
+    "image_paths": [
+      "data/raw/images/src-059.png"
+    ]
+  },
+  {
+    "source_id": "src-060",
+    "raw_text": "Fjallraven Kanken Classic backpack. 16L, laptop sleeve up to 13\", 0.3 kg, waterproof: no, style: daypack. Selling at $90.00 USD. For students.",
+    "image_paths": [
+      "data/raw/images/src-060.png"
+    ]
+  },
+  {
+    "source_id": "src-061",
+    "raw_text": "Osprey Farpoint 40 backpack. 40L, laptop sleeve up to 15\", 1.5 kg, waterproof: no, style: travel. Price: $185.00. For carry-on travellers.",
+    "image_paths": [
+      "data/raw/images/src-061.png"
+    ]
+  },
+  {
+    "source_id": "src-062",
+    "raw_text": "Patagonia Black Hole 25L backpack. 25L, laptop sleeve up to 15\", 0.7 kg, waterproof: yes, style: daypack. RRP $149.00. For commuters.",
+    "image_paths": [
+      "data/raw/images/src-062.png"
+    ]
+  },
+  {
+    "source_id": "src-063",
+    "raw_text": "Peak Design Travel Backpack 45L backpack. 45L, laptop sleeve up to 16\", 2.1 kg, waterproof: yes, style: travel. Costs $299.95. For carry-on travellers.",
+    "image_paths": [
+      "data/raw/images/src-063.png"
+    ]
+  },
+  {
+    "source_id": "src-064",
+    "raw_text": "Bellroy Classic Backpack backpack. 20L, laptop sleeve up to 16\", 0.9 kg, waterproof: no, style: daypack. Selling at $179.00 USD. For commuters.",
+    "image_paths": [
+      "data/raw/images/src-064.png"
+    ]
+  },
+  {
+    "source_id": "src-065",
+    "raw_text": "Thule EnRoute 26L backpack. 26L, laptop sleeve up to 15\", 1.0 kg, waterproof: no, style: commuter. Price: $129.95. For commuters.",
+    "image_paths": [
+      "data/raw/images/src-065.png"
+    ]
+  },
+  {
+    "source_id": "src-066",
+    "raw_text": "Lowe Alpine AirZone Trek 35 backpack. 35L, laptop sleeve up to 0\", 1.3 kg, waterproof: no, style: hiking. RRP $145.00. For day hikers.",
+    "image_paths": [
+      "data/raw/images/src-066.png"
+    ]
+  },
+  {
+    "source_id": "src-067",
+    "raw_text": "Aer Travel Pack 3 backpack. 35L, laptop sleeve up to 16\", 1.9 kg, waterproof: yes, style: travel. Costs $249.00. For carry-on travellers.",
+    "image_paths": [
+      "data/raw/images/src-067.png"
+    ]
+  },
+  {
+    "source_id": "src-068",
+    "raw_text": "Dell UltraSharp U2723QE monitor. 27\" 4k ips 60Hz, 400 nits, USB-C: yes. Selling at $579.00 USD. Popular with office work.",
+    "image_paths": [
+      "data/raw/images/src-068.png"
+    ]
+  },
+  {
+    "source_id": "src-069",
+    "raw_text": "Apple Studio Display monitor. 27\" 5k ips 60Hz, 600 nits, USB-C: yes. Price: $1,599.00. Popular with Mac users.",
+    "image_paths": [
+      "data/raw/images/src-069.png"
+    ]
+  },
+  {
+    "source_id": "src-070",
+    "raw_text": "Samsung Odyssey G7 monitor. 28\" 4k ips 144Hz, 400 nits, USB-C: no. RRP $699.00. Popular with gamers.",
+    "image_paths": [
+      "data/raw/images/src-070.png"
+    ]
+  },
+  {
+    "source_id": "src-071",
+    "raw_text": "LG 27GP850 monitor. 27\" 1440p ips 180Hz, 400 nits, USB-C: no. Costs $399.00. Popular with gamers.",
+    "image_paths": [
+      "data/raw/images/src-071.png"
+    ]
+  },
+  {
+    "source_id": "src-072",
+    "raw_text": "BenQ PD2705U monitor. 27\" 4k ips 60Hz, 350 nits, USB-C: yes. Selling at $549.00 USD. Popular with designers.",
+    "image_paths": [
+      "data/raw/images/src-072.png"
+    ]
+  },
+  {
+    "source_id": "src-073",
+    "raw_text": "Asus ProArt PA279CV monitor. 27\" 4k ips 60Hz, 400 nits, USB-C: yes. Price: $469.00. Popular with designers.",
+    "image_paths": [
+      "data/raw/images/src-073.png"
+    ]
+  },
+  {
+    "source_id": "src-074",
+    "raw_text": "Dell S2722QC monitor. 27\" 4k ips 60Hz, 350 nits, USB-C: yes. RRP $349.00. Popular with office work.",
+    "image_paths": [
+      "data/raw/images/src-074.png"
+    ]
+  },
+  {
+    "source_id": "src-075",
+    "raw_text": "Samsung ViewFinity S9 monitor. 27\" 5k ips 60Hz, 600 nits, USB-C: yes. Costs $1,299.00. Popular with designers.",
+    "image_paths": [
+      "data/raw/images/src-075.png"
+    ]
+  },
+  {
+    "source_id": "src-076",
+    "raw_text": "Gigabyte M32U monitor. 32\" 4k ips 144Hz, 400 nits, USB-C: yes. Selling at $649.00 USD. Popular with gamers.",
+    "image_paths": [
+      "data/raw/images/src-076.png"
+    ]
+  },
+  {
+    "source_id": "src-077",
+    "raw_text": "Keychron K2 keyboard, 75 percent, tactile switches, plastic case, wireless: yes, hotswap: no. Price: $89.00. For students.",
+    "image_paths": [
+      "data/raw/images/src-077.png"
+    ]
+  },
+  {
+    "source_id": "src-078",
+    "raw_text": "HHKB Professional Hybrid keyboard, 60 percent, tactile switches, plastic case, wireless: yes, hotswap: no. RRP $329.00. For programmers.",
+    "image_paths": [
+      "data/raw/images/src-078.png"
+    ]
+  },
+  {
+    "source_id": "src-079",
+    "raw_text": "Ducky One 3 TKL keyboard, tenkeyless, linear switches, plastic case, wireless: no, hotswap: yes. Costs $129.00. For gamers.",
+    "image_paths": [
+      "data/raw/images/src-079.png"
+    ]
+  },
+  {
+    "source_id": "src-080",
+    "raw_text": "Glorious GMMK Pro keyboard, 75 percent, linear switches, aluminium case, wireless: no, hotswap: yes. Selling at $169.00 USD. For enthusiasts.",
+    "image_paths": [
+      "data/raw/images/src-080.png"
+    ]
+  },
+  {
+    "source_id": "src-081",
+    "raw_text": "Logitech MX Mechanical keyboard, full size, tactile switches, plastic case, wireless: yes, hotswap: no. Price: $169.99. For office work.",
+    "image_paths": [
+      "data/raw/images/src-081.png"
+    ]
+  },
+  {
+    "source_id": "src-082",
+    "raw_text": "NuPhy Air75 V2 keyboard, 75 percent, linear switches, aluminium case, wireless: yes, hotswap: yes. RRP $119.00. For travellers.",
+    "image_paths": [
+      "data/raw/images/src-082.png"
+    ]
+  },
+  {
+    "source_id": "src-083",
+    "raw_text": "Wooting 60HE keyboard, 60 percent, linear switches, plastic case, wireless: no, hotswap: no. Costs $175.00. For gamers.",
+    "image_paths": [
+      "data/raw/images/src-083.png"
+    ]
+  },
+  {
+    "source_id": "src-084",
+    "raw_text": "Royal Kludge RK84 keyboard, 75 percent, linear switches, plastic case, wireless: yes, hotswap: yes. Selling at $59.99 USD. For students.",
+    "image_paths": [
+      "data/raw/images/src-084.png"
+    ]
+  },
+  {
+    "source_id": "src-085",
+    "raw_text": "Apple Magic Keyboard keyboard, 60 percent, scissor switches, aluminium case, wireless: yes, hotswap: no. Price: $99.00. For Mac users.",
+    "image_paths": [
+      "data/raw/images/src-085.png"
+    ]
+  },
+  {
+    "source_id": "src-086",
+    "raw_text": "Apple Watch Series 10 watch. general focus, GPS: yes, oled, 2 day battery, 5 ATM. RRP $399.00. Made for iPhone owners.",
+    "image_paths": [
+      "data/raw/images/src-086.png"
+    ]
+  },
+  {
+    "source_id": "src-087",
+    "raw_text": "Garmin Fenix 8 watch. triathlon focus, GPS: yes, amoled, 16 day battery, 10 ATM. Costs $999.00. Made for triathletes.",
+    "image_paths": [
+      "data/raw/images/src-087.png"
+    ]
+  },
+  {
+    "source_id": "src-088",
+    "raw_text": "Coros Pace 3 watch. running focus, GPS: yes, mip, 24 day battery, 5 ATM. Selling at $229.00 USD. Made for runners.",
+    "image_paths": [
+      "data/raw/images/src-088.png"
+    ]
+  },
+  {
+    "source_id": "src-089",
+    "raw_text": "Samsung Galaxy Watch 7 watch. general focus, GPS: yes, amoled, 2 day battery, 5 ATM. Price: $299.00. Made for Android owners.",
+    "image_paths": [
+      "data/raw/images/src-089.png"
+    ]
+  },
+  {
+    "source_id": "src-090",
+    "raw_text": "Garmin Instinct 2X watch. hiking focus, GPS: yes, mip, 40 day battery, 10 ATM. RRP $449.00. Made for hikers.",
+    "image_paths": [
+      "data/raw/images/src-090.png"
+    ]
+  },
+  {
+    "source_id": "src-091",
+    "raw_text": "Polar Vantage V3 watch. triathlon focus, GPS: yes, amoled, 8 day battery, 5 ATM. Costs $599.00. Made for triathletes.",
+    "image_paths": [
+      "data/raw/images/src-091.png"
+    ]
+  },
+  {
+    "source_id": "src-092",
+    "raw_text": "Garmin Venu 3S watch. general focus, GPS: yes, amoled, 10 day battery, 5 ATM. Selling at $449.00 USD. Made for casual athletes.",
+    "image_paths": [
+      "data/raw/images/src-092.png"
+    ]
+  },
+  {
+    "source_id": "src-093",
+    "raw_text": "Amazfit Bip 5 watch. general focus, GPS: yes, lcd, 10 day battery, 3 ATM. Price: $89.00. Made for budget buyers.",
+    "image_paths": [
+      "data/raw/images/src-093.png"
+    ]
+  },
+  {
+    "source_id": "src-094",
+    "raw_text": "Suunto Race watch. triathlon focus, GPS: yes, amoled, 12 day battery, 10 ATM. RRP $449.00. Made for triathletes.",
+    "image_paths": [
+      "data/raw/images/src-094.png"
+    ]
+  },
+  {
+    "source_id": "src-095",
+    "raw_text": "JBL Charge 5 speaker. portable, 40W, bluetooth, multiroom: no, battery 20h. Costs $179.95. Good for outdoor trips.",
+    "image_paths": [
+      "data/raw/images/src-095.png"
+    ]
+  },
+  {
+    "source_id": "src-096",
+    "raw_text": "Sonos Move 2 speaker. portable, 30W, wifi, multiroom: yes, battery 24h. Selling at $449.00 USD. Good for garden parties.",
+    "image_paths": [
+      "data/raw/images/src-096.png"
+    ]
+  },
+  {
+    "source_id": "src-097",
+    "raw_text": "Marshall Emberton III speaker. portable, 20W, bluetooth, multiroom: no, battery 32h. Price: $169.99. Good for travel.",
+    "image_paths": [
+      "data/raw/images/src-097.png"
+    ]
+  },
+  {
+    "source_id": "src-098",
+    "raw_text": "Amazon Echo Studio speaker. multiroom, 30W, wifi, multiroom: yes, battery 0h. RRP $199.99. Good for smart homes.",
+    "image_paths": [
+      "data/raw/images/src-098.png"
+    ]
+  },
+  {
+    "source_id": "src-099",
+    "raw_text": "Bose SoundLink Flex speaker. portable, 12W, bluetooth, multiroom: no, battery 12h. Costs $149.00. Good for outdoor trips.",
+    "image_paths": [
+      "data/raw/images/src-099.png"
+    ]
+  },
+  {
+    "source_id": "src-100",
+    "raw_text": "Apple HomePod mini speaker. multiroom, 0W, wifi, multiroom: yes, battery 0h. Selling at $99.00 USD. Good for Apple households.",
+    "image_paths": [
+      "data/raw/images/src-100.png"
+    ]
+  },
+  {
+    "source_id": "src-101",
+    "raw_text": "Anker Soundcore Motion 300 speaker. portable, 30W, bluetooth, multiroom: no, battery 13h. Price: $79.99. Good for students.",
+    "image_paths": [
+      "data/raw/images/src-101.png"
+    ]
+  },
+  {
+    "source_id": "src-102",
+    "raw_text": "Sonos Era 300 speaker. multiroom, 40W, wifi, multiroom: yes, battery 0h. RRP $449.00. Good for living rooms.",
+    "image_paths": [
+      "data/raw/images/src-102.png"
+    ]
+  },
+  {
+    "source_id": "src-103",
+    "raw_text": "Ultimate Ears Wonderboom 4 speaker. portable, 10W, bluetooth, multiroom: no, battery 14h. Costs $99.99. Good for outdoor trips.",
+    "image_paths": [
+      "data/raw/images/src-103.png"
+    ]
   }
 ]

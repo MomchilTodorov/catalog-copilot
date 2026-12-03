@@ -49,26 +49,32 @@ def test_eval_query_accepts_optional_filters():
     assert query.max_price == 400
 
 
-class FakeEmbedder:
-    """Maps any text containing 'a' to [1, 0] and everything else to [0, 1]."""
+class FakeRetriever:
+    """Always returns the same two records, in a fixed order."""
 
-    dim = 2
+    name = "fake"
+    corpus_size = 2
 
-    async def embed(self, texts, *, kind="document"):
-        return [[1.0, 0.0] if "a" in t else [0.0, 1.0] for t in texts]
+    def __init__(self, vectors: dict[str, list[float]]):
+        self._vectors = vectors
 
-
-async def test_run_eval_returns_metrics_and_corpus_context():
-    store = VectorStore(
-        [
+    async def search(self, query, k=5, *, category=None, max_price=None, vector=None):
+        records = [
             Record(id="hit", text="", metadata={"source_id": "src-1"}, vector=[1.0, 0.0]),
             Record(id="other", text="", metadata={"source_id": "src-2"}, vector=[0.0, 1.0]),
         ]
-    )
+        return [Hit(record, 1.0) for record in records[:k]]
 
-    report = await run_eval(store, FakeEmbedder(), [EvalQuery(query="a", expected=["src-1"])], k=1)
+
+async def test_run_eval_returns_metrics_and_corpus_context():
+    retriever = FakeRetriever({})
+
+    report = await run_eval(
+        retriever, [EvalQuery(query="noise cancelling", expected=["src-1"])], k=1
+    )
 
     assert report["mean_recall"] == 1.0
     assert report["mrr"] == 1.0
     assert report["corpus_size"] == 2
+    assert report["retriever"] == "fake"
     assert "ceiling" in report

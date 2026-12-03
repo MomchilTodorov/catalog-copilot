@@ -1,0 +1,326 @@
+[
+  {
+    "id": "sony-wh-1000xm5",
+    "source_id": "src-001",
+    "name": "Sony WH-1000XM5",
+    "brand": "Sony",
+    "category": "headphones",
+    "price_usd": 349.99,
+    "summary": "Wireless over-ear noise cancelling headphones by Sony featuring industry-leading ANC and 30-hour battery life. Designed for commuters and open offices.",
+    "visual_description": null,
+    "features": [],
+    "attributes": {},
+    "audience": [],
+    "use_cases": [],
+    "image_paths": [
+      "data/raw/images/src-001.png"
+    ]
+  },
+  {
+    "id": "bose-quietcomfort-ultra-headphones",
+    "source_id": "src-002",
+    "name": "Bose QuietComfort Ultra Headphones",
+    "brand": "Bose",
+    "category": "headphones",
+    "price_usd": 429.0,
+    "summary": "Experience immersive audio and premium comfort with the Bose QuietComfort Ultra over-ear headphones, featuring a 24-hour battery life and stylish White Smoke finish.",
+    "visual_description": null,
+    "features": [],
+    "attributes": {},
+    "audience": [],
+    "use_cases": [],
+    "image_paths": [
+      "data/raw/images/src-002.png"
+    ]
+  },
+  {
+    "id": "apple-macbook-air-13-inch-m3-2024",
+    "source_id": "src-003",
+    "name": "Apple MacBook Air 13-inch (M3, 2024)",
+    "brand": "Apple",
+    "category": "laptop",
+    "price_usd": 1099.0,
+    "summary": "The Apple MacBook Air 13-inch with M3 chip is a powerful and lightweight laptop designed for students, writers, and light developers.",
+    "visual_description": null,
+    "features": [],
+    "attributes": {},
+    "audience": [],
+    "use_cases": [],
+    "image_paths": [
+      "data/raw/images/src-003.png"
+    ]
+  },
+  {
+    "id": "dell-xps-13-plus",
+    "source_id": "src-004",
+    "name": "Dell XPS 13 Plus",
+    "brand": "Dell",
+    "category": "laptop",
+    "price_usd": 1299.99,
+    "summary": "The Dell XPS 13 Plus is a powerful, compact laptop featuring an Intel Core Ultra 7 processor and a stunning OLED display, designed specifically for developers and power users.",
+    "visual_description": null,
+    "features": [
+      "Intel Core Ultra 7 processor",
+      "32 GB RAM",
+      "1 TB SSD",
+      "13.4-inch OLED display"
+    ],
+    "attributes": {},
+    "audience": [
+      "developers",
+      "power users"
+    ],
+    "use_cases": [
+      "development",
+      "heavy multitasking"
+    ],
+    "image_paths": [
+      "data/raw/images/src-004.png"
+    ]
+  },
+  {
+    "id": "fujifilm-x-t5",
+    "source_id": "src-005",
+    "name": "Fujifilm X-T5 Mirrorless Camera Body",
+    "brand": "Fujifilm",
+    "category": "camera",
+    "price_usd": 1699.0,
+    "summary": "The Fujifilm X-T5 is a versatile mirrorless camera body designed for street and landscape photographers, featuring a high-resolution 40.2 MP sensor and in-body stabilisation.",
+    "visual_description": null,
+    "features": [
+      "40.2 MP APS-C sensor",
+      "6.3K video",
+      "In-body stabilisation",
+      "557 g"
+    ],
+    "attributes": {},
+    "audience": [
+      "street photographers",
+      "landscape photographers"
+    ],
+    "use_cases": [
+      "street photography",
+      "landscape photography"
+    ],
+    "image_paths": [
+      "data/raw/images/src-005.png"
+    ]
+  },
+  {
+    "id": "canon-eos-r8",
+    "source_id": "src-006",
+    "name": "Canon EOS R8",
+    "brand": "Canon",
+    "category": "camera",
+    "price_usd": 1499.0,
+    "summary": "The Canon EOS R8 is a lightweight full-frame mirrorless camera designed for hybrid shooters and creators looking to upgrade from older DSLR systems.",
+    "visual_description": null,
+    "features": [],
+    "attributes": {},
+    "audience": [],
+    "use_cases": [],
+    "image_paths": [
+      "data/raw/images/src-006.png"
+    ]
+  },
+  {
+    "id": "breville-barista-express",
+    "source_id": "src-007",
+    "name": "Breville Barista Express",
+    "brand": "Breville",
+    "category": "coffee_maker",
+    "price_usd": 699.95,
+    "summary": "The Breville Barista Express is an espresso machine designed for home baristas who want to grind and brew in one machine.",
+    "visual_description": null,
+    "features": [],
+    "attributes": {},
+    "audience": [],
+    "use_cases": [],
+    "image_paths": [
+      "data/raw/images/src-007.png"
+    ]
+  },
+  {
+    "id": "fellow-ode-brew-grinder-gen-2",
+    "source_id": "src-008",
+    "name": "Fellow Ode Brew Grinder Gen 2",
+    "brand": "Fellow",
+    "category": "coffee_maker",
+    "price_usd": 365.0,
+    "summary": "The Fellow Ode Brew Grinder Gen 2 is a precise coffee grinder designed for pour-over and drip coffee enthusiasts.",
+    "visual_description": null,
+    "features": [
+      "64 mm flat burrs",
+      "31 grind settings"
+    ],
+    "attributes": {},
+    "audience": [
+      "pour-over coffee drinkers",
+      "drip coffee drinkers"
+    ],
+    "use_cases": [
+      "pour-over",
+      "drip coffee"
+    ],
+    "image_paths": [
+      "data/raw/images/src-008.png"
+    ]
+  },
+  {
+    "id": "hoka-clifton-9",
+    "source_id": "src-009",
+    "name": "Hoka Clifton 9",
+    "brand": "Hoka",
+    "category": "running_shoes",
+    "price_usd": 145.0,
+    "summary": "The Hoka Clifton 9 is a max-cushion daily trainer designed for runners looking for comfort during easy runs and recovery days.",
+    "visual_description": null,
+    "features": [
+      "Max-cushion daily trainer",
+      "Weight: 218 g",
+      "5 mm drop",
+      "Frost colour"
+    ],
+    "attributes": {},
+    "audience": [
+      "runners"
+    ],
+    "use_cases": [
+      "easy runs",
+      "recovery days"
+    ],
+    "image_paths": [
+      "data/raw/images/src-009.png"
+    ]
+  },
+  {
+    "id": "nike-pegasus-41",
+    "source_id": "src-010",
+    "name": "Nike Pegasus 41",
+    "brand": "Nike",
+    "category": "running_shoes",
+    "price_usd": 140.0,
+    "summary": "The Nike Pegasus 41 is a neutral daily running shoe equipped with ReactX foam and an Air Zoom unit, designed for runners seeking reliable everyday mileage and tempo runs.",
+    "visual_description": null,
+    "features": [],
+    "attributes": {},
+    "audience": [],
+    "use_cases": [],
+    "image_paths": [
+      "data/raw/images/src-010.png"
+    ]
+  },
+  {
+    "id": "peak-design-everyday-backpack-20l",
+    "source_id": "src-011",
+    "name": "Peak Design Everyday Backpack 20L",
+    "brand": "Peak Design",
+    "category": "backpack",
+    "price_usd": 279.95,
+    "summary": "The Peak Design Everyday Backpack 20L is a versatile, weatherproof bag designed for photographers and commuters carrying a laptop and camera gear.",
+    "visual_description": null,
+    "features": [],
+    "attributes": {},
+    "audience": [],
+    "use_cases": [],
+    "image_paths": [
+      "data/raw/images/src-011.png"
+    ]
+  },
+  {
+    "id": "osprey-talon-22",
+    "source_id": "src-012",
+    "name": "Osprey Talon 22",
+    "brand": "Osprey",
+    "category": "backpack",
+    "price_usd": 150.0,
+    "summary": "The Osprey Talon 22 is a versatile 22-liter daypack designed for hikers and outdoor enthusiasts seeking comfort and performance on fast trail missions.",
+    "visual_description": null,
+    "features": [],
+    "attributes": {},
+    "audience": [],
+    "use_cases": [],
+    "image_paths": [
+      "data/raw/images/src-012.png"
+    ]
+  },
+  {
+    "id": "lg-ultrafine-27up850",
+    "source_id": "src-013",
+    "name": "LG UltraFine 27UP850 27-inch 4K Monitor",
+    "brand": "LG",
+    "category": "monitor",
+    "price_usd": 699.0,
+    "summary": "The LG UltraFine 27UP850 is a 27-inch 4K IPS monitor designed for creative professionals and MacBook users seeking color-accurate displays.",
+    "visual_description": null,
+    "features": [],
+    "attributes": {},
+    "audience": [],
+    "use_cases": [],
+    "image_paths": [
+      "data/raw/images/src-013.png"
+    ]
+  },
+  {
+    "id": "keychron-q1-pro",
+    "source_id": "src-014",
+    "name": "Keychron Q1 Pro",
+    "brand": "Keychron",
+    "category": "keyboard",
+    "price_usd": 199.0,
+    "summary": "The Keychron Q1 Pro is a premium wireless mechanical keyboard designed for developers and typists who want a heavy, durable aluminium board.",
+    "visual_description": null,
+    "features": [],
+    "attributes": {},
+    "audience": [],
+    "use_cases": [],
+    "image_paths": [
+      "data/raw/images/src-014.png"
+    ]
+  },
+  {
+    "id": "garmin-forerunner-265",
+    "source_id": "src-015",
+    "name": "Garmin Forerunner 265",
+    "brand": "Garmin",
+    "category": "smartwatch",
+    "price_usd": 449.99,
+    "summary": "The Garmin Forerunner 265 is a GPS running watch featuring a vibrant AMOLED display, multi-band GPS, and long battery life. It is designed for runners and triathletes training with structured plans.",
+    "visual_description": null,
+    "features": [
+      "AMOLED display",
+      "13-day battery",
+      "multi-band GPS",
+      "47 g weight"
+    ],
+    "attributes": {},
+    "audience": [
+      "runners",
+      "triathletes"
+    ],
+    "use_cases": [
+      "structured training",
+      "running tracking"
+    ],
+    "image_paths": [
+      "data/raw/images/src-015.png"
+    ]
+  },
+  {
+    "id": "sonos-era-100",
+    "source_id": "src-016",
+    "name": "Sonos Era 100",
+    "brand": "Sonos",
+    "category": "speaker",
+    "price_usd": 249.0,
+    "summary": "The Sonos Era 100 is a smart speaker designed for multi-room audio setups without requiring a soundbar. It delivers rich sound with modern wireless connectivity options.",
+    "visual_description": null,
+    "features": [],
+    "attributes": {},
+    "audience": [],
+    "use_cases": [],
+    "image_paths": [
+      "data/raw/images/src-016.png"
+    ]
+  }
+]

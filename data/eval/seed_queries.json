@@ -1,0 +1,85 @@
+[
+  {
+    "query": "wireless noise cancelling headphones for a noisy office",
+    "expected": ["src-001", "src-002"]
+  },
+  {
+    "query": "lightweight laptop for a student who writes a lot",
+    "expected": ["src-003"]
+  },
+  {
+    "query": "compact laptop with 32GB RAM for software development",
+    "expected": ["src-004"]
+  },
+  {
+    "query": "camera for street photography with in-body stabilisation",
+    "expected": ["src-005"]
+  },
+  {
+    "query": "full-frame camera for video and photos",
+    "expected": ["src-006"]
+  },
+  {
+    "query": "espresso machine with a built-in grinder",
+    "expected": ["src-007"]
+  },
+  {
+    "query": "coffee grinder for pour-over",
+    "expected": ["src-008"]
+  },
+  {
+    "query": "cushioned running shoes for recovery runs",
+    "expected": ["src-009"]
+  },
+  {
+    "query": "neutral daily running shoe for tempo runs",
+    "expected": ["src-010"]
+  },
+  {
+    "query": "camera bag that also carries a laptop",
+    "expected": ["src-011"]
+  },
+  {
+    "query": "lightweight daypack for hiking",
+    "expected": ["src-012"]
+  },
+  {
+    "query": "4K monitor for a designer on a MacBook",
+    "expected": ["src-013"]
+  },
+  {
+    "query": "mechanical keyboard for developers",
+    "expected": ["src-014"]
+  },
+  {
+    "query": "GPS running watch for triathlon training",
+    "expected": ["src-015"]
+  },
+  {
+    "query": "smart speaker for multi-room audio",
+    "expected": ["src-016"]
+  },
+  {
+    "query": "headphones for long flights",
+    "expected": ["src-002"]
+  },
+  {
+    "query": "something to make coffee at home under 400 dollars",
+    "expected": ["src-008"],
+    "max_price": 400
+  },
+  {
+    "query": "portable computer under 1200",
+    "expected": ["src-003"],
+    "max_price": 1200
+  },
+  {
+    "query": "shoes for easy runs",
+    "expected": ["src-009"],
+    "category": "running_shoes"
+  },
+  {
+    "query": "audio device for the living room",
+    "expected": ["src-016"]
+  }
+]

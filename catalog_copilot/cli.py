@@ -17,9 +17,10 @@ from pathlib import Path
 
 from .config import ROOT, Settings
 from .embed import Embedder, get_embedder
-from .evaluate import format_report, load_queries, run_eval
+from .evaluate import format_comparison, format_report, load_queries, run_eval
 from .extract import ExtractionError, extract_many, heuristic_extract
 from .llm import LLMError, get_llm
+from .retrieve import build_retrievers
 from .schemas import Product, RawListing
 from .store import VectorStore, product_record, product_text
 from .vision import OfflineCaptioner, caption_products, get_captioner
@@ -157,14 +158,29 @@ def cmd_eval(args: argparse.Namespace) -> int:
     queries = load_queries(Path(args.queries))
     embedder = get_embedder(settings)
     store = _build_store(products, embedder)
+    records = [r for r in store.records]
+    retrievers = build_retrievers(store, embedder, records)
 
-    report = asyncio.run(run_eval(store, embedder, queries, k=args.k))
-    report["embedder"] = type(embedder).__name__
+    modes = ["dense", "bm25", "hybrid"] if args.mode == "all" else [args.mode]
+    vectors = None
+    if any(m in ("dense", "hybrid") for m in modes):
+        # Embed the whole query set once: 58 queries, one batch, one quota hit.
+        vectors = asyncio.run(embedder.embed([q.query for q in queries], kind="query"))
 
-    print(format_report(report))
+    reports = {}
+    for mode in modes:
+        reports[mode] = asyncio.run(run_eval(retrievers[mode], queries, k=args.k, vectors=vectors))
+        reports[mode]["embedder"] = type(embedder).__name__
+        print(format_report(reports[mode]))
+        print()
+
     out = Path(args.output)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    payload = reports if len(reports) > 1 else next(iter(reports.values()))
+    out.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+
+    if len(reports) > 1:
+        print(format_comparison(reports))
     print(f"\nReport -> {out}")
     return 0
 
@@ -208,6 +224,12 @@ def build_parser() -> argparse.ArgumentParser:
     ev.add_argument("--queries", default=str(ROOT / "data/eval/queries.json"))
     ev.add_argument("--output", default=str(ROOT / "data/processed/eval.json"))
     ev.add_argument("-k", type=int, default=5)
+    ev.add_argument(
+        "--mode",
+        choices=["all", "dense", "bm25", "hybrid"],
+        default="all",
+        help="Which retriever to score (default: all three, sharing one embedding pass)",
+    )
     ev.set_defaults(func=cmd_eval)
 
     return parser

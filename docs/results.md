@@ -38,11 +38,107 @@ in `data/eval/queries.json`. Reports are written to `data/processed/eval_*.json`
   returned the Fujifilm before the Canon. Both are full-frame-capable hybrids;
   the label is arguably ambiguous.
 
+## Experiment 2: a corpus where the numbers can move
+
+Experiment 1 ended saturated: 16 documents, k=5, MRR 1.000. Step one was making
+the test harder, not adding retrieval tricks.
+
+- **103 products** (16 curated + 87 generated), 10–12 per category, with
+  deliberate near-duplicates (five strong-ANC over-ear headphones, four 27-inch
+  4K USB-C monitors).
+- **58 labelled queries**: the original 20, plus 38 derived by filtering the
+  catalogue's traits (`scripts/expand_queries.py`). Gold answers are computed
+  from the same data the retriever reads, so a label cannot drift from the
+  corpus. Median gold-set size is 2.
+- k=5 now retrieves **5%** of the corpus, so Recall@5 can actually fall.
+
+### The three retrievers
+
+| retriever | Recall@5 | MRR | queries won |
+|-----------|----------|-----|-------------|
+| dense (Gemini 768d) | **92.4%** | **0.867** | 50/58 |
+| BM25 | 79.2% | 0.759 | 6/58 |
+| hybrid (RRF 1:1) | 87.5% | 0.829 | 2/58 |
+
+### The finding: hybrid lost
+
+Fusing dense with BM25 **made retrieval worse at every weight and depth tried**:
+
+| depth | BM25 weight | Recall@5 | MRR |
+|-------|-------------|----------|-----|
+| 10 | 0.3 | 91.9% | 0.842 |
+| 10 | 1.0 | 91.4% | **0.858** |
+| 20 | 0.3 | 91.0% | 0.826 |
+| 50 | 1.0 | 87.5% | 0.829 |
+
+The best fusion (0.858) is still below dense alone (0.867). This is worth
+stating plainly because "hybrid search is better" is repeated everywhere:
+
+- Reciprocal rank fusion has no idea that one list is better than the other.
+  With equal weights it promotes documents BM25 likes and dense does not.
+  "portable computer under 1200" goes from rank 1 to not-in-top-5 because
+  portable speakers match "portable".
+- BM25 wins exactly where you would expect: rare exact tokens. It beat dense on
+  6 queries -- "27-inch 5K display", "GPS running watch for triathlon", "long
+  battery" -- and lost on 52.
+- Weighting BM25 down helps a little, but never past dense.
+
+**Decision: dense stays the default.** `BM25Retriever` and `HybridRetriever`
+stay in the codebase, selectable with `eval --mode`, because the fusion
+machinery is needed the moment the catalog has SKUs, model numbers or part
+codes that embeddings smear. On this catalogue, it does not pay for itself.
+
+### An unmeasured idea, stated as unmeasured
+
+There is a fourth variant in `retrieve.py`: `gate=True`, which lets BM25
+*reorder* dense's candidates but not introduce its own. The motivation is
+concrete — "27-inch 5K display" should not be allowed to surface a 4K monitor
+just because "portable" or "monitor" is a lexical match.
+
+It is **not** the default and no number is claimed for it: the free tier allows
+1000 embedding items per day and the tuning runs exhausted it. The code path has
+a unit test; it does not have an eval result.
+
+### The cost of measurement
+
+Every eval re-embedded the corpus, and each item counts against the free tier
+even inside a batch. That is how 1000 items disappeared in one afternoon. The
+fix is `EmbeddingCache`: vectors are keyed by (model, task, text) and stored in
+`data/cache/embeddings.json`, so re-running an experiment is free. The same
+afternoon also produced adaptive batch splitting — on a 429 a batch halves
+instead of failing.
+
+### Extraction quality vs retrieval quality
+
+Same catalogue, two processed files:
+
+| index built from | Recall@5 | MRR |
+|------------------|----------|-----|
+| reference (oracle extraction) | 92.4% | 0.867 |
+| Gemini extraction of the raw listings | 92.6% | 0.873 |
+
+They are within noise of each other, which is the useful part: the pipeline's
+retrieval is not limited by extraction. It is limited by the query/label gap.
+
+### Caveats
+
+- **Partial labels.** Gold sets are capped at five ids so Recall@5 can reach
+  1.0. For broad queries the gold set is the *labelled* subset, not every
+  relevant product.
+- **One tuned scalar.** The fusion weight was picked on this query set. It is a
+  five-point grid, not a sweep, but it is still a choice made with the test in
+  view -- which is exactly why the conclusion is "do not use it", not "we found
+  the best weight".
+- **Generated half is synthetic.** Names and specs are plausible, not
+  authoritative. The curated sixteen keep their real listings.
+
 ## How to reproduce
 
 ```powershell
-python -m catalog_copilot extract                 # Gemini 3.5 Flash Lite
-python -m catalog_copilot caption                 # Gemini vision
-python -m catalog_copilot eval --products data/processed/products.json
-python -m catalog_copilot eval --products data/processed/products_captioned.json
+python scripts/expand_catalog.py                   # 103 listings + reference
+python scripts/make_placeholder_images.py
+python scripts/expand_queries.py                   # 58 labelled queries
+python -m catalog_copilot extract                  # Gemini, ~8 min on free tier
+python -m catalog_copilot eval                     # dense + BM25 + hybrid
+python -m catalog_copilot eval --mode dense --products data/reference/products.json
 ```

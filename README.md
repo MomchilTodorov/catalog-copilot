@@ -3,12 +3,12 @@
 A product-catalog recommender built as a stand-in for the IBM RAG and Agentic AI
 capstone: messy listings in, a multimodal index and specialist agents out.
 
-**Status:** milestones 0–3 of 10 done (extraction, retrieval + eval, multimodal
-index, Gradio UI). Everything runs offline without an API key; the real path
-uses a free-tier Gemini key.
+**Status:** milestones 0–4 of 10 done (extraction, retrieval + eval, multimodal
+index, Gradio UI, hybrid search experiment). Everything runs offline without an
+API key; the real path uses a free-tier Gemini key.
 
-Measured, not asserted: retrieval is scored against 20 labelled queries on every
-change. See [`docs/results.md`](docs/results.md) for the experiment log.
+Measured, not asserted: retrieval is scored against 58 labelled queries on
+every change. See [`docs/results.md`](docs/results.md) for the experiment log.
 
 ## Quickstart
 
@@ -19,12 +19,19 @@ python -m venv .venv
 
 # no key needed
 .\.venv\Scripts\python.exe -m catalog_copilot extract --offline
-.\.venv\Scripts\python.exe -m catalog_copilot caption
-.\.venv\Scripts\python.exe -m catalog_copilot index
+.\.venv\Scripts\python.exe -m catalog_copilot index --products data/reference/products.json
 .\.venv\Scripts\python.exe -m catalog_copilot search "noise cancelling headphones for flights" -k 3
-.\.venv\Scripts\python.exe -m catalog_copilot eval
+.\.venv\Scripts\python.exe -m catalog_copilot eval --mode dense --products data/reference/products.json
 .\.venv\Scripts\python.exe -m catalog_copilot.app      # http://127.0.0.1:7860
 .\.venv\Scripts\python.exe -m pytest
+```
+
+The catalogue and the labelled queries are committed, so you never have to
+regenerate them to run the app. To change the data:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\expand_catalog.py   # 103 listings + reference products
+.\.venv\Scripts\python.exe scripts\expand_queries.py   # 58 labelled queries
 ```
 
 With a key:
@@ -32,6 +39,7 @@ With a key:
 ```powershell
 copy .env.example .env      # then paste GEMINI_API_KEY=... into .env
 .\.venv\Scripts\python.exe -m catalog_copilot extract
+.\.venv\Scripts\python.exe -m catalog_copilot eval     # dense + BM25 + hybrid
 ```
 
 ## Milestones
@@ -46,7 +54,7 @@ Full mapping to all 30 official modules and the verification rubric:
 | 1b | LangChain port + prompt experiment | 1 | credited (course 1 done) |
 | 2 | Embeddings, vector store, retrieval baseline + eval | 2 | done |
 | 3 | Multimodal index + Gradio UI | 2 | done |
-| 4 | Retrieval quality: hybrid search, reranking, HNSW | 2 | next |
+| 4 | Retrieval quality: 103-product corpus, BM25, hybrid fusion | 2 | done |
 | 5 | Tool calling agent | 3 | |
 | 6 | LangGraph orchestration + multi-agent | 3 | |
 | 7 | Framework comparison (CrewAI) | 3 | |
@@ -55,22 +63,25 @@ Full mapping to all 30 official modules and the verification rubric:
 
 ## Results so far
 
-Retrieval quality on 20 labelled queries (`catalog eval`):
+Experiment 1 (16 products) is in `docs/results.md`; it saturated at MRR 1.000
+and forced the corpus to grow. Experiment 2 is the current baseline:
 
-| embedder | captions | Recall@5 | MRR |
-|---|---|---|---|
-| hashing 512d | none | 100% | 0.877 |
-| hashing 512d | offline echo | 100% | 0.843 |
-| Gemini 768d | none | 100% | **1.000** |
-| Gemini 768d | Gemini vision | 100% | 0.975 |
+| retriever | Recall@5 | MRR |
+|---|---|---|
+| dense (Gemini 768d) | **92.4%** | **0.867** |
+| BM25 | 79.2% | 0.759 |
+| hybrid (RRF) | 87.5% | 0.829 |
 
 Three findings worth more than the numbers:
 
-1. The embedding model is the biggest single lever (+0.123 MRR, no other change).
+1. The embedding model is the biggest single lever: swapping hashing for Gemini
+   moved MRR 0.877 -> 1.000 on the small corpus with no other change.
 2. A caption that restates the title *lowers* retrieval quality — noise dilutes
    the vector. Both caption variants regressed.
-3. Recall@5 on a 16-document corpus measures nothing: k=5 is 31% of the index.
-   The eval is saturated, so the next milestone starts by growing the corpus.
+3. **Hybrid search lost at every weight and depth.** RRF cannot tell that BM25
+   is eight points weaker, so it promotes documents only BM25 likes. Dense stays
+   the default; the fusion code stays because it will matter once the catalogue
+   has part numbers.
 
 ## Layout
 
@@ -81,13 +92,17 @@ catalog_copilot/
   llm.py       Gemini / OpenRouter / mock behind one protocol
   extract.py   prompt, repair loop, offline heuristic
   embed.py     Gemini embeddings / deterministic hashing
+  bm25.py      lexical retrieval over the same tokenizer
+  retrieve.py  dense / BM25 / hybrid (reciprocal rank fusion)
   store.py     cosine search, metadata filters, JSON persistence
-  evaluate.py  Recall@k, MRR, report
+  evaluate.py  Recall@k, MRR, side-by-side comparison
   vision.py    image captions (Gemini vision / offline echo)
   app.py       Gradio UI
   cli.py       python -m catalog_copilot <command>
-data/raw/      messy supplier listings + placeholder images
-data/eval/     20 labelled queries
+data/raw/      messy supplier listings (seed + generated) + placeholder images
+data/reference/ 103 ground-truth products used to label the eval
+data/eval/     58 labelled queries
+scripts/       catalogue generation, query derivation, hybrid tuning
 tests/         schema, provider, extraction, retrieval, eval, vision
 ```
 

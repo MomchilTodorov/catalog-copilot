@@ -86,6 +86,10 @@ class VectorStore:
     def __len__(self) -> int:
         return len(self._records)
 
+    @property
+    def records(self) -> list[Record]:
+        return list(self._records)
+
     def add(self, record: Record) -> None:
         if any(r.id == record.id for r in self._records):
             raise ValueError(f"duplicate id: {record.id}")

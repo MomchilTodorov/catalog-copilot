@@ -1,0 +1,82 @@
+[
+  {
+    "source_id": "src-001",
+    "raw_text": "Sony WH-1000XM5 - wireless over-ear noise cancelling headphones. Industry-leading ANC, 30-hour battery, and a 3-minute quick charge gives 3 hours. Weight 250 g. Finish: Midnight Black. Price 349.99 USD. Best for commuters and open offices.",
+    "image_paths": ["data/raw/images/src-001.png"]
+  },
+  {
+    "source_id": "src-002",
+    "raw_text": "Bose QuietComfort Ultra Headphones. Over-ear, immersive audio, 24 h battery. Colour: White Smoke. Costs $429.00. Great for long flights and noisy offices.",
+    "image_paths": ["data/raw/images/src-002.png"]
+  },
+  {
+    "source_id": "src-003",
+    "raw_text": "Apple MacBook Air 13-inch (M3, 2024). 8-core CPU, 16 GB unified memory, 512 GB SSD, 18-hour battery, 1.24 kg. Price: $1,099.00. For students, writers and light developers.",
+    "image_paths": ["data/raw/images/src-003.png"]
+  },
+  {
+    "source_id": "src-004",
+    "raw_text": "Dell XPS 13 Plus laptop, Intel Core Ultra 7, 32 GB RAM, 1 TB SSD, 13.4-inch OLED. $1,299.99. Silver. Aimed at developers and power users who want a compact machine.",
+    "image_paths": ["data/raw/images/src-004.png"]
+  },
+  {
+    "source_id": "src-005",
+    "raw_text": "Fujifilm X-T5 mirrorless camera body. 40.2 MP APS-C sensor, 6.3K video, in-body stabilisation, 557 g. Price 1,699.00 USD. Black. For street and landscape photographers.",
+    "image_paths": ["data/raw/images/src-005.png"]
+  },
+  {
+    "source_id": "src-006",
+    "raw_text": "Canon EOS R8 - full-frame mirrorless body, 24.2 MP, 4K 60p, 461 g. Costs $1,499.00. Ideal for hybrid shooters moving up from DSLRs.",
+    "image_paths": ["data/raw/images/src-006.png"]
+  },
+  {
+    "source_id": "src-007",
+    "raw_text": "Breville Barista Express espresso machine. Built-in conical burr grinder, 15-bar pump, manual steam wand. Price: $699.95. Stainless steel. For home baristas who want to grind and brew in one machine.",
+    "image_paths": ["data/raw/images/src-007.png"]
+  },
+  {
+    "source_id": "src-008",
+    "raw_text": "Fellow Ode Brew Grinder Gen 2. 64 mm flat burrs, 31 grind settings, 1.5 kg. $365.00. Matte Black. Suits pour-over and drip coffee drinkers.",
+    "image_paths": ["data/raw/images/src-008.png"]
+  },
+  {
+    "source_id": "src-009",
+    "raw_text": "Hoka Clifton 9 running shoes. Max-cushion daily trainer, 218 g, 5 mm drop. Price $145.00. Colour: Frost. For easy runs and recovery days.",
+    "image_paths": ["data/raw/images/src-009.png"]
+  },
+  {
+    "source_id": "src-010",
+    "raw_text": "Nike Pegasus 41 - neutral daily running shoe with ReactX foam and an Air Zoom unit, 8 mm drop, 285 g. Costs $140.00. White. Best for tempo runs and everyday mileage.",
+    "image_paths": ["data/raw/images/src-010.png"]
+  },
+  {
+    "source_id": "src-011",
+    "raw_text": "Peak Design Everyday Backpack 20L. Weatherproof recycled shell, magnetic latches, 1.3 kg. $279.95. Charcoal. For photographers and commuters carrying a laptop plus camera.",
+    "image_paths": ["data/raw/images/src-011.png"]
+  },
+  {
+    "source_id": "src-012",
+    "raw_text": "Osprey Talon 22 daypack. 22 L, AirScape back panel, 0.9 kg. Price 150.00 USD. Black. For day hikes and fast trail missions.",
+    "image_paths": ["data/raw/images/src-012.png"]
+  },
+  {
+    "source_id": "src-013",
+    "raw_text": "LG UltraFine 27UP850 27-inch 4K monitor. 3840x2160 IPS, 96% DCI-P3, USB-C 96 W power delivery, 5.9 kg. $699.00. Silver. For designers and MacBook users.",
+    "image_paths": ["data/raw/images/src-013.png"]
+  },
+  {
+    "source_id": "src-014",
+    "raw_text": "Keychron Q1 Pro mechanical keyboard, 75% layout, gasket mount, wireless, hot-swappable, aluminium body, 1.6 kg. Price: $199.00. Carbon Black. For developers and typists who want a heavy board.",
+    "image_paths": ["data/raw/images/src-014.png"]
+  },
+  {
+    "source_id": "src-015",
+    "raw_text": "Garmin Forerunner 265 GPS running watch. AMOLED display, 13-day battery, multi-band GPS, 47 g. $449.99. Black. For runners and triathletes training with structured plans.",
+    "image_paths": ["data/raw/images/src-015.png"]
+  },
+  {
+    "source_id": "src-016",
+    "raw_text": "Sonos Era 100 smart speaker. Stereo pair capable, Wi-Fi 6, Bluetooth 5.0, 1.85 kg. Price 249.00 USD. Black. For rooms where you want multi-room audio without a soundbar.",
+    "image_paths": ["data/raw/images/src-016.png"]
+  }
+]
