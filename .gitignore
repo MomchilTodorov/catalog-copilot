@@ -1,0 +1,14 @@
+# python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# secrets
+.env
+
+# generated artifacts
+data/processed/
+data/index/
+*.log
