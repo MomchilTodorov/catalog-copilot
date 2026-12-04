@@ -3,9 +3,9 @@
 A product-catalog recommender built as a stand-in for the IBM RAG and Agentic AI
 capstone: messy listings in, a multimodal index and specialist agents out.
 
-**Status:** milestones 0–4 of 10 done (extraction, retrieval + eval, multimodal
-index, Gradio UI, hybrid search experiment). Everything runs offline without an
-API key; the real path uses a free-tier Gemini key.
+**Status:** milestones 0–5 of 10 done (extraction, retrieval + eval, multimodal
+index, Gradio UI, hybrid search experiment, tool-calling agent). Everything runs
+offline without an API key; the real path uses a free-tier Gemini key.
 
 Measured, not asserted: retrieval is scored against 58 labelled queries on
 every change. See [`docs/results.md`](docs/results.md) for the experiment log.
@@ -40,6 +40,8 @@ With a key:
 copy .env.example .env      # then paste GEMINI_API_KEY=... into .env
 .\.venv\Scripts\python.exe -m catalog_copilot extract
 .\.venv\Scripts\python.exe -m catalog_copilot eval     # dense + BM25 + hybrid
+.\.venv\Scripts\python.exe -m catalog_copilot ask "noise cancelling headphones for flights under 400" --trace
+.\.venv\Scripts\python.exe scripts\eval_agent.py      # 10 declared agent tasks
 ```
 
 ## Milestones
@@ -55,7 +57,7 @@ Full mapping to all 30 official modules and the verification rubric:
 | 2 | Embeddings, vector store, retrieval baseline + eval | 2 | done |
 | 3 | Multimodal index + Gradio UI | 2 | done |
 | 4 | Retrieval quality: 103-product corpus, BM25, hybrid fusion | 2 | done |
-| 5 | Tool calling agent | 3 | |
+| 5 | Tool calling agent: search, detail, compare, category tools | 3 | done |
 | 6 | LangGraph orchestration + multi-agent | 3 | |
 | 7 | Framework comparison (CrewAI) | 3 | |
 | 8 | MCP server + client | 4 | |
@@ -83,6 +85,14 @@ Three findings worth more than the numbers:
    the default; the fusion code stays because it will matter once the catalogue
    has part numbers.
 
+The extraction-built index (not committed) scores 92.6% / 0.866, including the
+`features` and `attributes` the agent's comparison tool uses. Richer records did
+not cost retrieval quality.
+
+Milestone 5 is documented separately: [`docs/milestone-5-agent.md`](docs/milestone-5-agent.md).
+The agent scores **10/10** on a declared task set; the tasks and their caveats
+are in that document.
+
 ## Layout
 
 ```
@@ -95,9 +105,13 @@ catalog_copilot/
   bm25.py      lexical retrieval over the same tokenizer
   retrieve.py  dense / BM25 / hybrid (reciprocal rank fusion)
   store.py     cosine search, metadata filters, JSON persistence
+  index.py     Product list -> VectorStore (shared by CLI and app)
   evaluate.py  Recall@k, MRR, side-by-side comparison
+  tools.py     the agent's tool surface: schemas, handlers, error values
+  agent.py     hand-written tool-calling loop + Gemini function calling
+  agent_eval.py  score a run: required tools, cited products, step limit
   vision.py    image captions (Gemini vision / offline echo)
-  app.py       Gradio UI
+  app.py       Gradio UI: Search and Agent tabs
   cli.py       python -m catalog_copilot <command>
 data/raw/      messy supplier listings (seed + generated) + placeholder images
 data/reference/ 103 ground-truth products used to label the eval
@@ -117,3 +131,14 @@ tests/         schema, provider, extraction, retrieval, eval, vision
   drops keywords the API rejects (`pattern`, `title`, `additionalProperties`).
 - **The heuristic extractor is a stub.** It exists so tests and demos run with
   no key. Do not grow it; improve the prompt and the repair loop instead.
+- **Tools return data, not prose.** The agent composes the answer; a tool that
+  returns a sentence hides its evidence. Errors come back as values so the model
+  can correct itself instead of crashing the loop.
+- **The agent loop is hand-written first.** LangGraph arrives in milestone 6;
+  owning the eighty-line loop now makes the framework's state machine legible.
+- **Gemini 3 needs its `thoughtSignature` echoed.** Each function call carries
+  an opaque signature that must be sent back on the same part, or the next turn
+  is a 400.
+- **Provider schemas are smaller than pydantic.** Gemini cannot express
+  `dict[str, str]`; extraction uses a list of `{name, value}` pairs at the wire
+  boundary and folds it back into a dict at the domain boundary.

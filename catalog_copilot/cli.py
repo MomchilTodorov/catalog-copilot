@@ -12,17 +12,20 @@ import argparse
 import asyncio
 import json
 import sys
-from dataclasses import replace
 from pathlib import Path
 
 from .config import ROOT, Settings
-from .embed import Embedder, get_embedder
+from .agent import Agent, format_trace, get_tool_llm
+from .catalog import load_products
+from .embed import get_embedder
 from .evaluate import format_comparison, format_report, load_queries, run_eval
 from .extract import ExtractionError, extract_many, heuristic_extract
+from .index import build_store
 from .llm import LLMError, get_llm
-from .retrieve import build_retrievers
+from .retrieve import DenseRetriever, build_retrievers
 from .schemas import Product, RawListing
-from .store import VectorStore, product_record, product_text
+from .store import VectorStore
+from .tools import CatalogTools
 from .vision import OfflineCaptioner, caption_products, get_captioner
 
 
@@ -39,19 +42,6 @@ def _dedupe_ids(products: list[Product]) -> list[Product]:
 def load_listings(path: Path) -> list[RawListing]:
     payload = json.loads(path.read_text(encoding="utf-8"))
     return [RawListing.model_validate(item) for item in payload]
-
-
-def load_products(path: Path) -> list[Product]:
-    payload = json.loads(path.read_text(encoding="utf-8"))
-    return [Product.model_validate(item) for item in payload]
-
-
-def _build_store(products: list[Product], embedder: Embedder) -> VectorStore:
-    vectors = asyncio.run(embedder.embed([product_text(p) for p in products], kind="document"))
-    store = VectorStore()
-    for product, vector in zip(products, vectors):
-        store.add(replace(product_record(product), vector=vector))
-    return store
 
 
 # --------------------------------------------------------------------------- #
@@ -127,7 +117,7 @@ def cmd_index(args: argparse.Namespace) -> int:
             path = fallback
     products = load_products(path)
     embedder = get_embedder(settings)
-    store = _build_store(products, embedder)
+    store = asyncio.run(build_store(products, embedder))
     out = Path(args.output)
     store.save(out)
     print(f"Indexed {len(store)} products with {type(embedder).__name__} (dim {embedder.dim}) -> {out}")
@@ -152,12 +142,31 @@ def cmd_search(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_ask(args: argparse.Namespace) -> int:
+    settings = Settings.from_env()
+    products = load_products(Path(args.products))
+    embedder = get_embedder(settings)
+    store = asyncio.run(build_store(products, embedder))
+    retriever = DenseRetriever(store, embedder)
+    tools = CatalogTools(retriever, products)
+    agent = Agent(get_tool_llm(settings), tools, max_steps=args.max_steps)
+
+    run = asyncio.run(agent.run(args.question))
+
+    print(run.answer)
+    if args.trace:
+        print("\nTool trace:")
+        print(format_trace(run))
+        print(f"cited products: {', '.join(run.cited_ids) or 'none'}")
+    return 1 if run.truncated else 0
+
+
 def cmd_eval(args: argparse.Namespace) -> int:
     settings = Settings.from_env()
     products = load_products(Path(args.products))
     queries = load_queries(Path(args.queries))
     embedder = get_embedder(settings)
-    store = _build_store(products, embedder)
+    store = asyncio.run(build_store(products, embedder))
     records = [r for r in store.records]
     retrievers = build_retrievers(store, embedder, records)
 
@@ -218,6 +227,13 @@ def build_parser() -> argparse.ArgumentParser:
     search.add_argument("--category", default=None)
     search.add_argument("--max-price", type=float, default=None, dest="max_price")
     search.set_defaults(func=cmd_search)
+
+    ask = sub.add_parser("ask", help="Ask the tool-calling agent a shopping question")
+    ask.add_argument("question")
+    ask.add_argument("--products", default=str(ROOT / "data/processed/products.json"))
+    ask.add_argument("--max-steps", type=int, default=6, dest="max_steps")
+    ask.add_argument("--trace", action="store_true", help="Print every tool call and its result")
+    ask.set_defaults(func=cmd_ask)
 
     ev = sub.add_parser("eval", help="Score retrieval against the labelled query set")
     ev.add_argument("--products", default=str(ROOT / "data/processed/products.json"))

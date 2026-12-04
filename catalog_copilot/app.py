@@ -1,7 +1,8 @@
 """Gradio UI.
 
-Deliberately thin: all the intelligence is in `store`, `embed` and (later)
-`agents`. The UI's only job is to turn a query into a ranked list and show it.
+Deliberately thin: all the intelligence is in `store`, `retrieve`, `tools` and
+`agent`. The UI's job is to show the two ways to use the catalogue -- direct
+search, and an agent that decides which tools to call.
 
     python -m catalog_copilot.app
 """
@@ -9,13 +10,20 @@ Deliberately thin: all the intelligence is in `store`, `embed` and (later)
 from __future__ import annotations
 
 import argparse
+import asyncio
 from pathlib import Path
 
 import gradio as gr
 
+from .agent import Agent, format_trace, get_tool_llm
+from .catalog import load_products
 from .config import ROOT, Settings
 from .embed import Embedder, get_embedder
+from .index import build_store
+from .retrieve import DenseRetriever
+from .schemas import Product
 from .store import VectorStore
+from .tools import CatalogTools
 
 
 def _gallery(hits) -> list[tuple[str, str]]:
@@ -44,7 +52,12 @@ def _details(hits) -> str:
     return "\n\n".join(lines)
 
 
-def build_app(store: VectorStore, embedder: Embedder, settings: Settings) -> gr.Blocks:
+def build_app(
+    store: VectorStore,
+    embedder: Embedder,
+    settings: Settings,
+    products: list[Product],
+) -> gr.Blocks:
     categories = sorted({r.metadata["category"] for r in store._records})
 
     async def search(query: str, k: int, category: str, max_price: float | None):
@@ -59,46 +72,99 @@ def build_app(store: VectorStore, embedder: Embedder, settings: Settings) -> gr.
         )
         return _gallery(hits), _details(hits)
 
-    mode = "offline (hashing embeddings)" if settings.offline or not settings.api_key else f"Gemini ({settings.llm_model})"
+    agent: Agent | None = None
+    agent_error = ""
+    try:
+        tools = CatalogTools(DenseRetriever(store, embedder), products)
+        agent = Agent(get_tool_llm(settings), tools, max_steps=6)
+    except Exception as exc:  # a missing key must not take the whole UI down
+        agent_error = f"The agent needs a Gemini key: {exc}"
+
+    async def ask(question: str):
+        if agent is None:
+            return agent_error, ""
+        if not question or not question.strip():
+            return "Type a question first.", ""
+        run = await agent.run(question)
+        answer = run.answer
+        if run.truncated:
+            answer += "\n\n_(stopped at the step limit)_"
+        trace = format_trace(run)
+        if run.cited_ids:
+            trace += "\n\ncited: " + ", ".join(run.cited_ids)
+        return answer, trace
+
+    mode = (
+        "offline (hashing embeddings)"
+        if settings.offline or not settings.api_key
+        else f"Gemini ({settings.llm_model})"
+    )
 
     with gr.Blocks(title="Catalog Copilot") as demo:
         gr.Markdown(
             "## Catalog Copilot\n"
-            "Semantic search over the product catalog. "
+            "A 103-product catalogue with semantic search and a tool-calling agent. "
             f"Embeddings: **{mode}** · indexed products: **{len(store)}**"
         )
-        query = gr.Textbox(
-            label="What are you looking for?",
-            placeholder="noise cancelling headphones for flights under 400",
-            autofocus=True,
-        )
-        with gr.Row():
-            k = gr.Slider(1, 10, value=5, step=1, label="Results")
-            category = gr.Dropdown(["all", *categories], value="all", label="Category")
-            max_price = gr.Number(value=None, label="Max price (USD)", minimum=0)
+        with gr.Tabs():
+            with gr.Tab("Search"):
+                query = gr.Textbox(
+                    label="What are you looking for?",
+                    placeholder="noise cancelling headphones for flights under 400",
+                    autofocus=True,
+                )
+                with gr.Row():
+                    k = gr.Slider(1, 10, value=5, step=1, label="Results")
+                    category = gr.Dropdown(["all", *categories], value="all", label="Category")
+                    max_price = gr.Number(value=None, label="Max price (USD)", minimum=0)
 
-        button = gr.Button("Search", variant="primary")
-        gallery = gr.Gallery(label="Matches", columns=3, height="auto")
-        details = gr.Markdown()
+                button = gr.Button("Search", variant="primary")
+                gallery = gr.Gallery(label="Matches", columns=3, height="auto")
+                details = gr.Markdown()
 
-        button.click(search, [query, k, category, max_price], [gallery, details])
-        query.submit(search, [query, k, category, max_price], [gallery, details])
+                button.click(search, [query, k, category, max_price], [gallery, details])
+                query.submit(search, [query, k, category, max_price], [gallery, details])
+
+            with gr.Tab("Agent"):
+                gr.Markdown(
+                    "The agent chooses among `search_catalog`, `get_product`, "
+                    "`compare_products` and `list_categories`. Every claim must come "
+                    "from a tool result; the trace shows what it actually called."
+                )
+                question = gr.Textbox(
+                    label="Ask for a recommendation",
+                    placeholder="Compare the Sony WH-1000XM5 with the Bose QuietComfort SE for commuting",
+                )
+                ask_button = gr.Button("Ask", variant="primary")
+                answer = gr.Markdown()
+                trace = gr.Textbox(label="Tool trace", lines=12, interactive=False)
+
+                ask_button.click(ask, [question], [answer, trace])
+                question.submit(ask, [question], [answer, trace])
 
     return demo
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(prog="catalog-app")
-    parser.add_argument("--index", default=str(ROOT / "data/index/store.json"))
+    parser.add_argument(
+        "--products",
+        default=str(ROOT / "data/processed/products.json"),
+        help="Processed products; falls back to data/reference/products.json",
+    )
     parser.add_argument("--port", type=int, default=7860)
     parser.add_argument("--share", action="store_true")
     args = parser.parse_args()
 
     settings = Settings.from_env()
-    store = VectorStore.load(Path(args.index))
+    path = Path(args.products)
+    if not path.exists():
+        path = ROOT / "data/reference/products.json"
+    products = load_products(path)
     embedder = get_embedder(settings)
+    store = asyncio.run(build_store(products, embedder))
 
-    build_app(store, embedder, settings).launch(
+    build_app(store, embedder, settings, products).launch(
         server_name="127.0.0.1",
         server_port=args.port,
         share=args.share,
