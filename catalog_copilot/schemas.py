@@ -9,6 +9,7 @@ propose, pydantic decides.
 from __future__ import annotations
 
 from enum import Enum
+from typing import Any
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -68,3 +69,31 @@ class Product(BaseModel):
                 seen.add(value.lower())
                 cleaned.append(value)
         return cleaned
+
+
+class AttributePair(BaseModel):
+    """One spec, as a pair.
+
+    Gemini's structured-output schema subset has no `additionalProperties`, so a
+    `dict[str, str]` compiles to an object with *no* properties and the model can
+    never fill it. A list of pairs is the same information in a shape the API can
+    actually express; `_once` folds it back into the dict the domain model wants.
+    """
+
+    name: str = Field(min_length=1, max_length=40)
+    value: str = Field(min_length=1, max_length=80)
+
+
+class ExtractedProduct(Product):
+    """The extraction boundary: identical to `Product` except for attributes."""
+
+    attributes: list[AttributePair] = Field(default_factory=list)
+
+    @field_validator("attributes", mode="before")
+    @classmethod
+    def _accept_mapping(cls, value: Any) -> Any:
+        # Models occasionally ignore the schema and return the old dict shape.
+        # Accepting it here is cheaper than a repair round-trip.
+        if isinstance(value, dict):
+            return [{"name": key, "value": str(item)} for key, item in value.items()]
+        return value

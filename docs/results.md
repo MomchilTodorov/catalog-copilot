@@ -127,10 +127,15 @@ Same catalogue, two processed files:
 | index built from | Recall@5 | MRR |
 |------------------|----------|-----|
 | reference (oracle extraction) | 92.4% | 0.867 |
-| Gemini extraction of the raw listings | 92.6% | 0.873 |
+| Gemini extraction of the raw listings | 92.6% | 0.866 |
 
 They are within noise of each other, which is the useful part: the pipeline's
 retrieval is not limited by extraction. It is limited by the query/label gap.
+
+The first extraction run filled only `summary` and scored 0.873. The current one
+also fills `features`, `attributes`, `audience` and `use_cases` -- the fields the
+agent's comparison tool needs -- and scores 0.866. That is noise, not a
+regression: richer structured records did not cost retrieval quality.
 
 ### Caveats
 

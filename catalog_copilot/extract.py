@@ -16,14 +16,23 @@ from typing import Any
 from pydantic import ValidationError
 
 from .llm import JsonLLM, LLMError
-from .schemas import Category, Product, RawListing
+from .schemas import Category, ExtractedProduct, Product, RawListing
 
 SYSTEM = (
     "You normalise messy product listings into a catalog record. "
     "Return only JSON matching the schema. Never invent specifications that are "
-    "not in the text; leave them out of `attributes` instead. "
+    "not in the text. "
     "`summary` is one or two sentences (40-400 characters) describing what the "
-    "product is and who it is for. `id` is a lowercase slug of the model name."
+    "product is and who it is for. "
+    "`features` lists every concrete capability or spec stated in the text as a "
+    "short phrase, for example \"30-hour battery\" or \"3-minute quick charge\". "
+    "`attributes` holds explicitly stated values as short key/value strings, for "
+    "example \"weight\": \"250 g\", \"color\": \"Midnight Black\"; if the text "
+    "states a spec (weight, finish, battery, memory, storage, dimensions), it "
+    "belongs here. "
+    "`audience` names the people the text says the product is for; `use_cases` "
+    "names the activities it mentions or directly implies. "
+    "`id` is a lowercase slug of the model name."
 )
 
 
@@ -32,7 +41,7 @@ class ExtractionError(RuntimeError):
 
 
 def build_prompt(listing: RawListing, schema: dict[str, Any] | None = None) -> str:
-    schema = schema or Product.model_json_schema()
+    schema = schema or ExtractedProduct.model_json_schema()
     return (
         f"SOURCE ID: {listing.source_id}\n"
         f"LISTING:\n{listing.raw_text}\n\n"
@@ -50,7 +59,7 @@ async def _once(listing: RawListing, llm: JsonLLM, prompt: str) -> Product:
     data = await llm.complete_json(
         system=SYSTEM,
         prompt=prompt,
-        schema=Product.model_json_schema(),
+        schema=ExtractedProduct.model_json_schema(),
     )
     # These two are ours, not the model's: a model that returns an empty
     # `image_paths` list would otherwise pass validation and silently drop the
@@ -58,7 +67,10 @@ async def _once(listing: RawListing, llm: JsonLLM, prompt: str) -> Product:
     data["source_id"] = listing.source_id
     data["image_paths"] = listing.image_paths
     data.setdefault("id", slugify(f"{data.get('brand', '')} {data.get('name', '')}"))
-    return Product.model_validate(data)
+    extracted = ExtractedProduct.model_validate(data)
+    payload = extracted.model_dump(exclude={"attributes"})
+    payload["attributes"] = {pair.name: pair.value for pair in extracted.attributes}
+    return Product.model_validate(payload)
 
 
 async def extract_with_repair(

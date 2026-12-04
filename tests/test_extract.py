@@ -24,7 +24,19 @@ async def test_uses_model_output(product_dict):
     llm = MockLLM([product_dict])
     product = await extract_with_repair(LISTING, llm)
     assert product.name == "Sony WH-1000XM5"
-    assert llm.calls[0]["schema"]["title"] == "Product"
+    assert llm.calls[0]["schema"]["title"] == "ExtractedProduct"
+    # The boundary returns a dict even though the model may answer with a list.
+    assert product.attributes == {"color": "Midnight Black", "weight": "250 g"}
+
+
+async def test_attribute_pairs_fold_into_a_dict(product_dict):
+    payload = copy.deepcopy(product_dict)
+    payload["attributes"] = [
+        {"name": "color", "value": "Midnight Black"},
+        {"name": "weight", "value": "250 g"},
+    ]
+    product = await extract_with_repair(LISTING, MockLLM([payload]))
+    assert product.attributes["weight"] == "250 g"
 
 
 async def test_repairs_a_single_bad_answer(product_dict):
