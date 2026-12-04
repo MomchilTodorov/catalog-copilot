@@ -88,16 +88,28 @@ stay in the codebase, selectable with `eval --mode`, because the fusion
 machinery is needed the moment the catalog has SKUs, model numbers or part
 codes that embeddings smear. On this catalogue, it does not pay for itself.
 
-### An unmeasured idea, stated as unmeasured
+### The gated variant, measured
 
-There is a fourth variant in `retrieve.py`: `gate=True`, which lets BM25
-*reorder* dense's candidates but not introduce its own. The motivation is
-concrete — "27-inch 5K display" should not be allowed to surface a 4K monitor
-just because "portable" or "monitor" is a lexical match.
+`gate=True` lets BM25 *reorder* dense's candidates but not introduce its own.
+The motivation was concrete — "27-inch 5K display" should not surface a 4K
+monitor just because "monitor" is a lexical match.
 
-It is **not** the default and no number is claimed for it: the free tier allows
-1000 embedding items per day and the tuning runs exhausted it. The code path has
-a unit test; it does not have an eval result.
+| gate | depth | BM25 weight | Recall@5 | MRR |
+|------|-------|-------------|----------|-----|
+| off | 20 | 1.0 | 90.1% | 0.842 |
+| **on** | **20** | **1.0** | **90.1%** | **0.851** |
+| on | 50 | 1.0 | 87.5% | 0.829 |
+| — | — | dense only | **92.4%** | **0.867** |
+
+Gating recovers about a third of the loss (+0.009 at the best setting) and still
+does not beat dense. That is a clean answer: on this catalogue, BM25's evidence
+is not *complementary* enough to be worth fusing. It is not that the fusion is
+badly implemented — it is that Gemini embeddings already rank the 5K monitor
+above the 4K one often enough that the rare-token wins do not repay the
+lexical noise.
+
+`gate=False` remains the default for `--mode hybrid`, because the gated variant
+has no use case the dense retriever does not already cover.
 
 ### The cost of measurement
 
