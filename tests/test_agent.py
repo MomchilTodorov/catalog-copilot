@@ -77,6 +77,22 @@ async def test_tool_errors_go_back_to_the_model_so_it_can_recover(tools):
     assert run.answer == "Found it."
 
 
+async def test_routes_restrict_the_tool_surface(tools):
+    llm = ScriptedToolLLM(
+        [
+            AssistantTurn(tool_calls=[ToolCall("list_categories", {})]),
+            AssistantTurn(text="Done."),
+        ]
+    )
+    agent = Agent(llm, tools, tool_names=["search_catalog"], system="route prompt")
+    run = await agent.run("headphones")
+
+    assert llm.seen_tools[0] == ["search_catalog"]
+    assert llm.seen_system[0] == "route prompt"
+    assert run.steps[0].result["error"].startswith("tool 'list_categories' is not available")
+    assert run.steps[0].result["available_tools"] == ["search_catalog"]
+
+
 async def test_step_limit_stops_a_loop_and_says_so(tools):
     looping = ScriptedToolLLM(
         [AssistantTurn(tool_calls=[ToolCall("list_categories", {})])]

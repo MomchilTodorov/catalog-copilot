@@ -213,9 +213,13 @@ class ScriptedToolLLM:
     def __init__(self, turns: list[AssistantTurn]):
         self._turns = list(turns)
         self.calls: list[list[dict[str, Any]]] = []
+        self.seen_tools: list[list[str]] = []
+        self.seen_system: list[str] = []
 
     async def turn(self, *, system, messages, tools):
         self.calls.append([dict(m) for m in messages])
+        self.seen_tools.append([tool.name for tool in tools])
+        self.seen_system.append(system)
         return self._turns.pop(0) if len(self._turns) > 1 else self._turns[0]
 
 
@@ -225,17 +229,29 @@ class ScriptedToolLLM:
 
 
 class Agent:
-    def __init__(self, llm: ToolLLM, tools: CatalogTools, max_steps: int = 6):
+    def __init__(
+        self,
+        llm: ToolLLM,
+        tools: CatalogTools,
+        max_steps: int = 6,
+        *,
+        system: str = SYSTEM,
+        tool_names: list[str] | None = None,
+    ):
         self.llm = llm
         self.tools = tools
         self.max_steps = max_steps
+        self.system = system
+        self.tool_names = tool_names
+        self._specs = [s for s in tools.specs() if tool_names is None or s.name in tool_names]
 
     async def run(self, question: str) -> AgentRun:
         messages: list[dict[str, Any]] = [{"role": "user", "text": question}]
         steps: list[Step] = []
+        allowed = {spec.name for spec in self._specs}
 
         for _ in range(self.max_steps):
-            turn = await self.llm.turn(system=SYSTEM, messages=messages, tools=self.tools.specs())
+            turn = await self.llm.turn(system=self.system, messages=messages, tools=self._specs)
 
             if not turn.tool_calls:
                 answer = turn.text or "I could not find an answer in the catalogue."
@@ -246,7 +262,13 @@ class Agent:
                 {"role": "assistant", "text": turn.text, "tool_calls": turn.tool_calls}
             )
             for call in turn.tool_calls:
-                result = await self.tools.call(call.name, call.args)
+                if call.name not in allowed:
+                    result = {
+                        "error": f"tool {call.name!r} is not available on this route",
+                        "available_tools": sorted(allowed),
+                    }
+                else:
+                    result = await self.tools.call(call.name, call.args)
                 steps.append(Step(tool=call.name, args=call.args, result=result))
                 messages.append({"role": "tool", "name": call.name, "result": result})
 
