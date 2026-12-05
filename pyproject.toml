@@ -9,6 +9,7 @@ dependencies = [
     "python-dotenv>=1.0",
     "pillow>=10.0",
     "gradio>=6.0",
+    "langgraph>=1.0",
 ]
 
 [project.optional-dependencies]
