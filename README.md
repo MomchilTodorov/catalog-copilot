@@ -3,9 +3,10 @@
 A product-catalog recommender built as a stand-in for the IBM RAG and Agentic AI
 capstone: messy listings in, a multimodal index and specialist agents out.
 
-**Status:** milestones 0–5 of 10 done (extraction, retrieval + eval, multimodal
-index, Gradio UI, hybrid search experiment, tool-calling agent). Everything runs
-offline without an API key; the real path uses a free-tier Gemini key.
+**Status:** milestones 0–6 of 10 done (extraction, retrieval + eval, multimodal
+index, Gradio UI, hybrid search experiment, tool-calling agent, LangGraph
+orchestration). Everything runs offline without an API key; the real path uses a
+free-tier Gemini key.
 
 Measured, not asserted: retrieval is scored against 58 labelled queries on
 every change. See [`docs/results.md`](docs/results.md) for the experiment log.
@@ -41,7 +42,9 @@ copy .env.example .env      # then paste GEMINI_API_KEY=... into .env
 .\.venv\Scripts\python.exe -m catalog_copilot extract
 .\.venv\Scripts\python.exe -m catalog_copilot eval     # dense + BM25 + hybrid
 .\.venv\Scripts\python.exe -m catalog_copilot ask "noise cancelling headphones for flights under 400" --trace
+.\.venv\Scripts\python.exe -m catalog_copilot ask "compare the Sony WH-1000XM5 with the Bose QuietComfort SE" --engine graph --trace
 .\.venv\Scripts\python.exe scripts\eval_agent.py      # 10 declared agent tasks
+.\.venv\Scripts\python.exe scripts\compare_engines.py # agent vs graph, same tasks
 ```
 
 ## Milestones
@@ -58,7 +61,7 @@ Full mapping to all 30 official modules and the verification rubric:
 | 3 | Multimodal index + Gradio UI | 2 | done |
 | 4 | Retrieval quality: 103-product corpus, BM25, hybrid fusion | 2 | done |
 | 5 | Tool calling agent: search, detail, compare, category tools | 3 | done |
-| 6 | LangGraph orchestration + multi-agent | 3 | |
+| 6 | LangGraph orchestration: router, specialists, reflection | 3 | done |
 | 7 | Framework comparison (CrewAI) | 3 | |
 | 8 | MCP server + client | 4 | |
 | 9 | Integration, eval report, demo | 5 | |
@@ -93,6 +96,10 @@ Milestone 5 is documented separately: [`docs/milestone-5-agent.md`](docs/milesto
 The agent scores **10/10** on a declared task set; the tasks and their caveats
 are in that document.
 
+Milestone 6 adds a router and specialists: [`docs/milestone-6-graph.md`](docs/milestone-6-graph.md).
+Both engines pass **10/10**; the graph routes **10/10** correctly and fixes the
+one grounding violation the single agent produced. That is the whole claim.
+
 ## Layout
 
 ```
@@ -110,6 +117,7 @@ catalog_copilot/
   tools.py     the agent's tool surface: schemas, handlers, error values
   agent.py     hand-written tool-calling loop + Gemini function calling
   agent_eval.py  score a run: required tools, cited products, step limit
+  graph.py     LangGraph router, four specialists, deterministic reflection
   vision.py    image captions (Gemini vision / offline echo)
   app.py       Gradio UI: Search and Agent tabs
   cli.py       python -m catalog_copilot <command>
@@ -142,3 +150,9 @@ tests/         schema, provider, extraction, retrieval, eval, vision
 - **Provider schemas are smaller than pydantic.** Gemini cannot express
   `dict[str, str]`; extraction uses a list of `{name, value}` pairs at the wire
   boundary and folds it back into a dict at the domain boundary.
+- **A graph buys narrower routes, not smarter prose.** The router is one cheap
+  JSON call; each specialist sees only the tools it needs. The measured win was
+  grounding by one answer, and the doc says so.
+- **Reflection is deterministic where it can be.** Empty answers, missing
+  citations and invented prices are checked in code, not by a second model.
+  Budget numbers from the shopper's question are explicitly allowed.

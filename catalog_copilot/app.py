@@ -19,6 +19,7 @@ from .agent import Agent, format_trace, get_tool_llm
 from .catalog import load_products
 from .config import ROOT, Settings
 from .embed import Embedder, get_embedder
+from .graph import build_catalog_graph
 from .index import build_store
 from .retrieve import DenseRetriever
 from .schemas import Product
@@ -73,18 +74,40 @@ def build_app(
         return _gallery(hits), _details(hits)
 
     agent: Agent | None = None
+    graph = None
     agent_error = ""
     try:
         tools = CatalogTools(DenseRetriever(store, embedder), products)
         agent = Agent(get_tool_llm(settings), tools, max_steps=6)
+        graph = build_catalog_graph(settings, tools, max_steps=6)
     except Exception as exc:  # a missing key must not take the whole UI down
         agent_error = f"The agent needs a Gemini key: {exc}"
 
-    async def ask(question: str):
+    async def ask(question: str, engine: str):
         if agent is None:
             return agent_error, ""
         if not question or not question.strip():
             return "Type a question first.", ""
+
+        if engine == "graph" and graph is not None:
+            state = await graph.ainvoke({"question": question})
+            answer = state.get("answer", "")
+            if state.get("reflection"):
+                answer += f"\n\n_(reflection: {state['reflection']})_"
+            trace = (
+                f"route: {state.get('route')} ({state.get('reason', '')})\n"
+                f"tools: {', '.join(state.get('tools', [])) or 'none'}\n"
+                f"cited: {', '.join(state.get('cited', [])) or 'none'}\n"
+                f"reflection: {state.get('reflection') or 'clean'}\n"
+                + (
+                    f"first reflection: {state['first_reflection']}\n"
+                    if state.get("first_reflection")
+                    else ""
+                )
+                + f"repaired: {state.get('repaired', False)}"
+            )
+            return answer, trace
+
         run = await agent.run(question)
         answer = run.answer
         if run.truncated:
@@ -135,12 +158,17 @@ def build_app(
                     label="Ask for a recommendation",
                     placeholder="Compare the Sony WH-1000XM5 with the Bose QuietComfort SE for commuting",
                 )
+                engine = gr.Radio(
+                    ["agent", "graph"],
+                    value="agent",
+                    label="Engine (graph = router + specialists + reflection)",
+                )
                 ask_button = gr.Button("Ask", variant="primary")
                 answer = gr.Markdown()
                 trace = gr.Textbox(label="Tool trace", lines=12, interactive=False)
 
-                ask_button.click(ask, [question], [answer, trace])
-                question.submit(ask, [question], [answer, trace])
+                ask_button.click(ask, [question, engine], [answer, trace])
+                question.submit(ask, [question, engine], [answer, trace])
 
     return demo
 

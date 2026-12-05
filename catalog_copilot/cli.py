@@ -20,6 +20,7 @@ from .catalog import load_products
 from .embed import get_embedder
 from .evaluate import format_comparison, format_report, load_queries, run_eval
 from .extract import ExtractionError, extract_many, heuristic_extract
+from .graph import build_catalog_graph
 from .index import build_store
 from .llm import LLMError, get_llm
 from .retrieve import DenseRetriever, build_retrievers
@@ -149,8 +150,23 @@ def cmd_ask(args: argparse.Namespace) -> int:
     store = asyncio.run(build_store(products, embedder))
     retriever = DenseRetriever(store, embedder)
     tools = CatalogTools(retriever, products)
-    agent = Agent(get_tool_llm(settings), tools, max_steps=args.max_steps)
 
+    if args.engine == "graph":
+        graph = build_catalog_graph(settings, tools, max_steps=args.max_steps)
+        state = asyncio.run(graph.ainvoke({"question": args.question}))
+        print(state.get("answer", ""))
+        if args.trace:
+            print("\nGraph state:")
+            print(f"route: {state.get('route')} ({state.get('reason', '')})")
+            print(f"tools: {', '.join(state.get('tools', [])) or 'none'}")
+            print(f"cited: {', '.join(state.get('cited', [])) or 'none'}")
+            print(f"reflection: {state.get('reflection') or 'clean'}")
+            if state.get("first_reflection"):
+                print(f"first reflection: {state['first_reflection']}")
+            print(f"repaired: {state.get('repaired', False)}")
+        return 1 if state.get("reflection") else 0
+
+    agent = Agent(get_tool_llm(settings), tools, max_steps=args.max_steps)
     run = asyncio.run(agent.run(args.question))
 
     print(run.answer)
@@ -232,6 +248,12 @@ def build_parser() -> argparse.ArgumentParser:
     ask.add_argument("question")
     ask.add_argument("--products", default=str(ROOT / "data/processed/products.json"))
     ask.add_argument("--max-steps", type=int, default=6, dest="max_steps")
+    ask.add_argument(
+        "--engine",
+        choices=["agent", "graph"],
+        default="agent",
+        help="agent: one loop with all tools; graph: router + specialists + reflection",
+    )
     ask.add_argument("--trace", action="store_true", help="Print every tool call and its result")
     ask.set_defaults(func=cmd_ask)
 
