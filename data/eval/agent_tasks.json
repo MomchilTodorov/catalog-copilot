@@ -2,44 +2,75 @@
   {
     "id": "headphones-under-400",
     "question": "I need noise cancelling headphones for flights under 400 dollars.",
-    "must_call": ["search_catalog"],
-    "expect_any": ["bose-quietcomfort-se", "sennheiser-momentum-4", "sony-wh-1000xm5"],
+    "must_call": [
+      "search_catalog"
+    ],
+    "expect_any": [
+      "bose-quietcomfort-se",
+      "sennheiser-momentum-4",
+      "sony-wh-1000xm5"
+    ],
     "max_price": 400,
-    "note": "price constraint plus a clear category"
+    "note": "price constraint plus a clear category",
+    "expect_route": "lookup"
   },
   {
     "id": "laptop-for-university",
     "question": "A laptop under 1000 for university work.",
-    "must_call": ["search_catalog"],
-    "expect_any": ["acer-aspire-5", "microsoft-surface-laptop-go-3", "asus-zenbook-14-oled"],
+    "must_call": [
+      "search_catalog"
+    ],
+    "expect_any": [
+      "acer-aspire-5",
+      "microsoft-surface-laptop-go-3",
+      "asus-zenbook-14-oled"
+    ],
     "max_price": 1000,
-    "note": "budget changes the answer"
+    "note": "budget changes the answer",
+    "expect_route": "lookup"
   },
   {
     "id": "compare-two-headphones",
     "question": "Compare the Sony WH-1000XM5 with the Bose QuietComfort SE for commuting.",
-    "must_call": ["search_catalog", "compare_products"],
-    "expect_any": ["sony-wh-1000xm5", "bose-quietcomfort-se"],
-    "note": "must use the comparison tool, not prose from memory"
+    "must_call": [
+      "search_catalog",
+      "compare_products"
+    ],
+    "expect_any": [
+      "sony-wh-1000xm5",
+      "bose-quietcomfort-se"
+    ],
+    "note": "must use the comparison tool, not prose from memory",
+    "expect_route": "compare"
   },
   {
     "id": "vague-request-categories",
     "question": "What kinds of products do you have?",
-    "must_call": ["list_categories"],
+    "must_call": [
+      "list_categories"
+    ],
     "expect_any": [],
-    "note": "vague request should inspect the catalogue"
+    "note": "vague request should inspect the catalogue",
+    "expect_route": "browse"
   },
   {
     "id": "product-detail",
     "question": "Tell me about the Keychron Q1 Pro mechanical keyboard.",
-    "must_call": ["get_product"],
-    "expect_any": ["keychron-q1-pro"],
-    "note": "detail request must fetch the record"
+    "must_call": [
+      "get_product"
+    ],
+    "expect_any": [
+      "keychron-q1-pro"
+    ],
+    "note": "detail request must fetch the record",
+    "expect_route": "lookup"
   },
   {
     "id": "monitor-for-photo-editing",
     "question": "A monitor for photo editing under 700 dollars.",
-    "must_call": ["search_catalog"],
+    "must_call": [
+      "search_catalog"
+    ],
     "expect_any": [
       "asus-proart-pa279cv",
       "benq-pd2705u",
@@ -48,24 +79,30 @@
       "lg-ultrafine-27up850"
     ],
     "max_price": 700,
-    "note": "colour-accurate monitors, not gaming panels"
+    "note": "colour-accurate monitors, not gaming panels",
+    "expect_route": "lookup"
   },
   {
     "id": "marathon-running-shoes",
     "question": "Running shoes for a marathon.",
-    "must_call": ["search_catalog"],
+    "must_call": [
+      "search_catalog"
+    ],
     "expect_any": [
       "hoka-clifton-9",
       "asics-gel-nimbus-26",
       "new-balance-fresh-foam-1080v13",
       "brooks-ghost-16"
     ],
-    "note": "no price constraint; category is the signal"
+    "note": "no price constraint; category is the signal",
+    "expect_route": "lookup"
   },
   {
     "id": "coffee-grinder-under-500",
     "question": "A coffee maker with a built-in grinder under 500 dollars.",
-    "must_call": ["search_catalog"],
+    "must_call": [
+      "search_catalog"
+    ],
     "expect_any": [
       "baratza-encore-esp",
       "fellow-ode-brew-grinder-gen-2",
@@ -73,22 +110,37 @@
       "gaggia-classic-evo"
     ],
     "max_price": 500,
-    "note": "two constraints that interact"
+    "note": "two constraints that interact",
+    "expect_route": "lookup"
   },
   {
     "id": "weekend-backpack",
     "question": "A backpack for a weekend trip under 200 dollars.",
-    "must_call": ["search_catalog"],
-    "expect_any": ["osprey-talon-22", "patagonia-black-hole-25l", "thule-enroute-26l", "osprey-farpoint-40"],
+    "must_call": [
+      "search_catalog"
+    ],
+    "expect_any": [
+      "osprey-talon-22",
+      "patagonia-black-hole-25l",
+      "thule-enroute-26l",
+      "osprey-farpoint-40"
+    ],
     "max_price": 200,
-    "note": "size and budget, no brand named"
+    "note": "size and budget, no brand named",
+    "expect_route": "lookup"
   },
   {
     "id": "smartwatch-marathon-under-300",
     "question": "A smartwatch for marathon training under 300 dollars.",
-    "must_call": ["search_catalog"],
-    "expect_any": ["coros-pace-3", "amazfit-bip-5"],
+    "must_call": [
+      "search_catalog"
+    ],
+    "expect_any": [
+      "coros-pace-3",
+      "amazfit-bip-5"
+    ],
     "max_price": 300,
-    "note": "budget excludes the obvious premium answers"
+    "note": "budget excludes the obvious premium answers",
+    "expect_route": "lookup"
   }
 ]

@@ -41,16 +41,24 @@ class TaskResult:
         return ""
 
 
-def score_run(task: dict[str, Any], run: AgentRun) -> TaskResult:
-    used = {step.tool for step in run.steps}
+def score_observation(
+    task: dict[str, Any],
+    *,
+    answer: str,
+    cited: list[str],
+    tools_used: list[str],
+    steps: int,
+    truncated: bool = False,
+) -> TaskResult:
+    used = set(tools_used)
     missing = [name for name in task.get("must_call", []) if name not in used]
     expected = list(task.get("expect_any", []))
-    hits = [product_id for product_id in expected if product_id in run.cited_ids]
+    hits = [product_id for product_id in expected if product_id in cited]
     ok = (
         not missing
         and (not expected or bool(hits))
-        and not run.truncated
-        and bool(run.answer.strip())
+        and not truncated
+        and bool(answer.strip())
     )
     return TaskResult(
         task_id=task["id"],
@@ -58,9 +66,20 @@ def score_run(task: dict[str, Any], run: AgentRun) -> TaskResult:
         missing_tools=missing,
         hits=hits,
         expected=expected,
+        steps=steps,
+        truncated=truncated,
+        answer=answer,
+    )
+
+
+def score_run(task: dict[str, Any], run: AgentRun) -> TaskResult:
+    return score_observation(
+        task,
+        answer=run.answer,
+        cited=run.cited_ids,
+        tools_used=[step.tool for step in run.steps],
         steps=len(run.steps),
         truncated=run.truncated,
-        answer=run.answer,
     )
 
 
