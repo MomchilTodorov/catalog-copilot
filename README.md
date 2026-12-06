@@ -3,10 +3,10 @@
 A product-catalog recommender built as a stand-in for the IBM RAG and Agentic AI
 capstone: messy listings in, a multimodal index and specialist agents out.
 
-**Status:** milestones 0–6 of 10 done (extraction, retrieval + eval, multimodal
+**Status:** milestones 0–7 of 10 done (extraction, retrieval + eval, multimodal
 index, Gradio UI, hybrid search experiment, tool-calling agent, LangGraph
-orchestration). Everything runs offline without an API key; the real path uses a
-free-tier Gemini key.
+orchestration, CrewAI comparison). Everything runs offline without an API key;
+the real path uses a free-tier Gemini key.
 
 Measured, not asserted: retrieval is scored against 58 labelled queries on
 every change. See [`docs/results.md`](docs/results.md) for the experiment log.
@@ -45,6 +45,8 @@ copy .env.example .env      # then paste GEMINI_API_KEY=... into .env
 .\.venv\Scripts\python.exe -m catalog_copilot ask "compare the Sony WH-1000XM5 with the Bose QuietComfort SE" --engine graph --trace
 .\.venv\Scripts\python.exe scripts\eval_agent.py      # 10 declared agent tasks
 .\.venv\Scripts\python.exe scripts\compare_engines.py # agent vs graph, same tasks
+.\.venv\Scripts\python.exe -m pip install -e ".[frameworks]"  # only for M7
+.\.venv\Scripts\python.exe scripts\compare_frameworks.py      # CrewAI on the same tasks
 ```
 
 ## Milestones
@@ -62,7 +64,7 @@ Full mapping to all 30 official modules and the verification rubric:
 | 4 | Retrieval quality: 103-product corpus, BM25, hybrid fusion | 2 | done |
 | 5 | Tool calling agent: search, detail, compare, category tools | 3 | done |
 | 6 | LangGraph orchestration: router, specialists, reflection | 3 | done |
-| 7 | Framework comparison (CrewAI) | 3 | |
+| 7 | Framework comparison (CrewAI) | 3 | done |
 | 8 | MCP server + client | 4 | |
 | 9 | Integration, eval report, demo | 5 | |
 
@@ -100,6 +102,11 @@ Milestone 6 adds a router and specialists: [`docs/milestone-6-graph.md`](docs/mi
 Both engines pass **10/10**; the graph routes **10/10** correctly and fixes the
 one grounding violation the single agent produced. That is the whole claim.
 
+Milestone 7 is the framework comparison: [`docs/milestone-7-frameworks.md`](docs/milestone-7-frameworks.md).
+A CrewAI researcher/writer crew passes **10/10** and grounds **10/10**, but uses
+a median of four tool calls, eight model requests and ~9k tokens per question,
+and loses a useful alternative in the hand-off. The graph stays the default.
+
 ## Layout
 
 ```
@@ -118,6 +125,7 @@ catalog_copilot/
   agent.py     hand-written tool-calling loop + Gemini function calling
   agent_eval.py  score a run: required tools, cited products, step limit
   graph.py     LangGraph router, four specialists, deterministic reflection
+  crew.py      CrewAI researcher/writer port, used by the M7 comparison
   vision.py    image captions (Gemini vision / offline echo)
   app.py       Gradio UI: Search and Agent tabs
   cli.py       python -m catalog_copilot <command>
