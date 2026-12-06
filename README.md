@@ -3,13 +3,26 @@
 A product-catalog recommender built as a stand-in for the IBM RAG and Agentic AI
 capstone: messy listings in, a multimodal index and specialist agents out.
 
-**Status:** milestones 0–8 of 10 done (extraction, retrieval + eval, multimodal
-index, Gradio UI, hybrid search experiment, tool-calling agent, LangGraph
-orchestration, CrewAI comparison, MCP server + client). Everything runs offline
-without an API key; the real path uses a free-tier Gemini key.
+```
+listings -> extract -> Product -> embed -> index -> retrieve -> tools
+                                                        |         |
+                                                        |         +--> MCP server
+                                                        |                |
+                                                        +--> agent --> graph --> crew
+                                                                 |
+                                                              Gradio app / CLI
+```
 
-Measured, not asserted: retrieval is scored against 58 labelled queries on
-every change. See [`docs/results.md`](docs/results.md) for the experiment log.
+**Status:** all ten milestones done (extraction, retrieval + eval, multimodal
+index, Gradio UI, hybrid search experiment, tool-calling agent, LangGraph
+orchestration, CrewAI comparison, MCP server + client, integration report).
+Everything runs offline without an API key; the real path uses a free-tier Gemini
+key. **111 tests pass** and `catalog verify` runs 10 end-to-end checks keylessly.
+
+Measured, not asserted: retrieval is scored against 58 labelled queries on every
+change, and three agent engines run the same ten declared tasks. The consolidated
+report is [`docs/eval-report.md`](docs/eval-report.md); the experiment log is
+[`docs/results.md`](docs/results.md).
 
 ## Quickstart
 
@@ -23,6 +36,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m catalog_copilot index --products data/reference/products.json
 .\.venv\Scripts\python.exe -m catalog_copilot search "noise cancelling headphones for flights" -k 3
 .\.venv\Scripts\python.exe -m catalog_copilot eval --mode dense --products data/reference/products.json
+.\.venv\Scripts\python.exe -m catalog_copilot verify    # end-to-end, no model
 .\.venv\Scripts\python.exe -m catalog_copilot.app      # http://127.0.0.1:7860
 .\.venv\Scripts\python.exe -m catalog_copilot.mcp_client --list   # tools over stdio
 .\.venv\Scripts\python.exe -m pytest
@@ -67,7 +81,7 @@ Full mapping to all 30 official modules and the verification rubric:
 | 6 | LangGraph orchestration: router, specialists, reflection | 3 | done |
 | 7 | Framework comparison (CrewAI) | 3 | done |
 | 8 | MCP server + client | 4 | done |
-| 9 | Integration, eval report, demo | 5 | |
+| 9 | Integration, eval report, demo | 5 | done |
 
 ## Results so far
 
@@ -111,7 +125,13 @@ and loses a useful alternative in the hand-off. The graph stays the default.
 Milestone 8 puts the same four tools behind MCP: [`docs/milestone-8-mcp.md`](docs/milestone-8-mcp.md).
 The server speaks stdio and Streamable HTTP, a permission gate filters discovery
 and fails closed on direct calls, and both transports are tested end to end.
-**109 tests pass**; `tools.py` did not change.
+Tests grew to 109 at that milestone; `tools.py` did not change.
+
+Milestone 9 ties the stages together: `catalog verify` runs **10/10** offline
+checks (data, extraction, index, retrieval, tools, agent loop, MCP subprocess and
+Gradio app) in ~2.6 s. The final suite is **111 tests**. The consolidated report
+is [`docs/eval-report.md`](docs/eval-report.md); the demo script is
+[`docs/demo.md`](docs/demo.md).
 
 ## Layout
 
@@ -134,6 +154,7 @@ catalog_copilot/
   crew.py      CrewAI researcher/writer port, used by the M7 comparison
   mcp_server.py  the four tools over stdio or Streamable HTTP, with an allow-list
   mcp_client.py  discover or call those tools from a separate process
+  verify.py    offline end-to-end checks behind `catalog verify`
   vision.py    image captions (Gemini vision / offline echo)
   app.py       Gradio UI: Search and Agent tabs
   cli.py       python -m catalog_copilot <command>
@@ -141,7 +162,7 @@ data/raw/      messy supplier listings (seed + generated) + placeholder images
 data/reference/ 103 ground-truth products used to label the eval
 data/eval/     58 labelled queries
 scripts/       catalogue generation, query derivation, hybrid tuning
-tests/         schema, provider, extraction, retrieval, eval, vision
+tests/         extraction, retrieval, agents, MCP, integration
 ```
 
 ## Design notes
@@ -176,3 +197,10 @@ tests/         schema, provider, extraction, retrieval, eval, vision
   `CatalogTools`; the client speaks the protocol. Domain errors stay in-band
   (`{"error": ...}`), permission denials are protocol errors. The allow-list
   scopes capability and is not authentication.
+- **A passing unit test is not a working seam.** Each stage had green tests before
+  the first live run found a real failure, and `catalog verify` exists because the
+  interesting bugs live between stages. It is also the only check that needs no
+  key, so it is the first thing to run.
+- **The evaluation is a regression suite, not a benchmark.** The ten tasks are at
+  ceiling, the author wrote the labels, and one run per task cannot separate the
+  engines on correctness. The report says that instead of ranking them anyway.

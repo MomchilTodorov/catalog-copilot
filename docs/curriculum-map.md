@@ -119,14 +119,14 @@ number is not written down, the milestone is not done.
 | 0 | Repo, config, test harness | - | `pytest` green | done |
 | 1 | Structured extraction | 1.1-1.3, 10.1 | >= 90% valid records, 0 invented specs; 3 prompt variants compared | done (v1) |
 | 1b | LangChain port + prompt study | 1.1-1.3 | credited: course 1 completed by the learner | done |
-| 2 | Retrieval baseline | 2.1-2.3, 3.1-3.2 | Recall@5 on 20 labelled queries, recorded as `baseline.json` | 4 h |
-| 3 | Multimodal + UI | 5.1-5.3, 2.2, 10.2 | Image captions in the index; eval improves or a written reason why not | 4 h |
-| 4 | Retrieval quality | 4.1-4.2 | Recall@5 vs baseline, latency and cost table | 4 h |
+| 2 | Retrieval baseline | 2.1-2.3, 3.1-3.2 | Recall@5 on 20 labelled queries, recorded as `baseline.json` | done |
+| 3 | Multimodal + UI | 5.1-5.3, 2.2, 10.2 | Image captions in the index; eval improves or a written reason why not | done |
+| 4 | Retrieval quality | 4.1-4.2 | Recall@5 vs baseline, latency and cost table | done |
 | 5 | Tool calling | 6.1-6.2 (+6.3 optional) | 10/10 tool-use tasks pass; failure taxonomy written | done |
 | 6 | LangGraph orchestration | 7.1-7.3 | 4-route graph; grounding measured against the single agent | done |
 | 7 | Framework comparison | 8.1-8.3, 10.3 | CrewAI rebuild of M6; LOC/quality/latency comparison | done |
 | 8 | MCP | 9.1-9.3, 10.4 | Server + client over stdio and HTTP; permission-denied path tested | done |
-| 9 | Integration | 10.3, 10.5 | End-to-end demo + eval report + README | 4 h |
+| 9 | Integration | 10.3, 10.5 | End-to-end demo + eval report + README | done |
 
 Compressed total: **~35-40 h**, against 101 h as taught. The saving comes from
 dropping lectures, not from skipping the work.
