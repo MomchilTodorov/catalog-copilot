@@ -25,6 +25,7 @@ router, so tests exercise the topology without an API key.
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
 from typing import Any, Protocol, TypedDict
 
 from langgraph.graph import END, START, StateGraph
@@ -170,23 +171,40 @@ def ungrounded_prices(answer: str, evidence: list[float]) -> list[float]:
     return [price for price in price_mentions(answer) if round(price, 2) not in known]
 
 
-def prices_from_run(run: AgentRun) -> list[float]:
+def result_items(result: Any) -> Iterator[dict[str, Any]]:
+    """Yield the product-like dicts inside any tool result."""
+    if not isinstance(result, dict):
+        return
+    for key in ("results", "products", "categories"):
+        for item in result.get(key, []) or []:
+            if isinstance(item, dict):
+                yield item
+
+
+def cited_from_result(result: Any) -> list[str]:
+    ids: list[str] = []
+    for item in result_items(result):
+        product_id = item.get("id")
+        if product_id and product_id not in ids:
+            ids.append(product_id)
+    return ids
+
+
+def prices_from_result(result: Any) -> list[float]:
     prices: list[float] = []
-    for step in run.steps:
-        if not isinstance(step.result, dict):
-            continue
-        for key in ("results", "products", "categories"):
-            for item in step.result.get(key, []) or []:
-                if not isinstance(item, dict):
-                    continue
-                price = item.get("price_usd")
-                if isinstance(price, (int, float)):
-                    prices.append(float(price))
-                # list_categories returns a [min, max] range, not one price.
-                for bound in item.get("price_range_usd", []) or []:
-                    if isinstance(bound, (int, float)):
-                        prices.append(float(bound))
+    for item in result_items(result):
+        price = item.get("price_usd")
+        if isinstance(price, (int, float)):
+            prices.append(float(price))
+        # list_categories returns a [min, max] range, not one price.
+        for bound in item.get("price_range_usd", []) or []:
+            if isinstance(bound, (int, float)):
+                prices.append(float(bound))
     return prices
+
+
+def prices_from_run(run: AgentRun) -> list[float]:
+    return [price for step in run.steps for price in prices_from_result(step.result)]
 
 
 def _state_from_run(run: AgentRun) -> GraphState:
