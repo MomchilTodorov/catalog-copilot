@@ -125,7 +125,7 @@ number is not written down, the milestone is not done.
 | 5 | Tool calling | 6.1-6.2 (+6.3 optional) | 10/10 tool-use tasks pass; failure taxonomy written | done |
 | 6 | LangGraph orchestration | 7.1-7.3 | 4-route graph; grounding measured against the single agent | done |
 | 7 | Framework comparison | 8.1-8.3, 10.3 | CrewAI rebuild of M6; LOC/quality/latency comparison | done |
-| 8 | MCP | 9.1-9.3, 10.4 | Server + client over stdio and HTTP; permission-denied path tested | 4 h |
+| 8 | MCP | 9.1-9.3, 10.4 | Server + client over stdio and HTTP; permission-denied path tested | done |
 | 9 | Integration | 10.3, 10.5 | End-to-end demo + eval report + README | 4 h |
 
 Compressed total: **~35-40 h**, against 101 h as taught. The saving comes from

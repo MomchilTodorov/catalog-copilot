@@ -3,10 +3,10 @@
 A product-catalog recommender built as a stand-in for the IBM RAG and Agentic AI
 capstone: messy listings in, a multimodal index and specialist agents out.
 
-**Status:** milestones 0–7 of 10 done (extraction, retrieval + eval, multimodal
+**Status:** milestones 0–8 of 10 done (extraction, retrieval + eval, multimodal
 index, Gradio UI, hybrid search experiment, tool-calling agent, LangGraph
-orchestration, CrewAI comparison). Everything runs offline without an API key;
-the real path uses a free-tier Gemini key.
+orchestration, CrewAI comparison, MCP server + client). Everything runs offline
+without an API key; the real path uses a free-tier Gemini key.
 
 Measured, not asserted: retrieval is scored against 58 labelled queries on
 every change. See [`docs/results.md`](docs/results.md) for the experiment log.
@@ -24,6 +24,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m catalog_copilot search "noise cancelling headphones for flights" -k 3
 .\.venv\Scripts\python.exe -m catalog_copilot eval --mode dense --products data/reference/products.json
 .\.venv\Scripts\python.exe -m catalog_copilot.app      # http://127.0.0.1:7860
+.\.venv\Scripts\python.exe -m catalog_copilot.mcp_client --list   # tools over stdio
 .\.venv\Scripts\python.exe -m pytest
 ```
 
@@ -65,7 +66,7 @@ Full mapping to all 30 official modules and the verification rubric:
 | 5 | Tool calling agent: search, detail, compare, category tools | 3 | done |
 | 6 | LangGraph orchestration: router, specialists, reflection | 3 | done |
 | 7 | Framework comparison (CrewAI) | 3 | done |
-| 8 | MCP server + client | 4 | |
+| 8 | MCP server + client | 4 | done |
 | 9 | Integration, eval report, demo | 5 | |
 
 ## Results so far
@@ -107,6 +108,11 @@ A CrewAI researcher/writer crew passes **10/10** and grounds **10/10**, but uses
 a median of four tool calls, eight model requests and ~9k tokens per question,
 and loses a useful alternative in the hand-off. The graph stays the default.
 
+Milestone 8 puts the same four tools behind MCP: [`docs/milestone-8-mcp.md`](docs/milestone-8-mcp.md).
+The server speaks stdio and Streamable HTTP, a permission gate filters discovery
+and fails closed on direct calls, and both transports are tested end to end.
+**109 tests pass**; `tools.py` did not change.
+
 ## Layout
 
 ```
@@ -126,6 +132,8 @@ catalog_copilot/
   agent_eval.py  score a run: required tools, cited products, step limit
   graph.py     LangGraph router, four specialists, deterministic reflection
   crew.py      CrewAI researcher/writer port, used by the M7 comparison
+  mcp_server.py  the four tools over stdio or Streamable HTTP, with an allow-list
+  mcp_client.py  discover or call those tools from a separate process
   vision.py    image captions (Gemini vision / offline echo)
   app.py       Gradio UI: Search and Agent tabs
   cli.py       python -m catalog_copilot <command>
@@ -164,3 +172,7 @@ tests/         schema, provider, extraction, retrieval, eval, vision
 - **Reflection is deterministic where it can be.** Empty answers, missing
   citations and invented prices are checked in code, not by a second model.
   Budget numbers from the shopper's question are explicitly allowed.
+- **MCP is a boundary, not a second implementation.** The server delegates to
+  `CatalogTools`; the client speaks the protocol. Domain errors stay in-band
+  (`{"error": ...}`), permission denials are protocol errors. The allow-list
+  scopes capability and is not authentication.
