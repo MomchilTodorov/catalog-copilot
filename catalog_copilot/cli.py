@@ -4,6 +4,7 @@
     python -m catalog_copilot index
     python -m catalog_copilot search "noise cancelling headphones" -k 3
     python -m catalog_copilot eval
+    python -m catalog_copilot verify
 """
 
 from __future__ import annotations
@@ -27,6 +28,7 @@ from .retrieve import DenseRetriever, build_retrievers
 from .schemas import Product, RawListing
 from .store import VectorStore
 from .tools import CatalogTools
+from .verify import format_report as format_verify_report, run_checks
 from .vision import OfflineCaptioner, caption_products, get_captioner
 
 
@@ -210,6 +212,37 @@ def cmd_eval(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_verify(args: argparse.Namespace) -> int:
+    checks = asyncio.run(
+        run_checks(
+            Path(args.products),
+            include_mcp=not args.skip_mcp,
+            include_app=not args.skip_app,
+        )
+    )
+    print(format_verify_report(checks))
+
+    out = Path(args.output)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(
+        json.dumps(
+            [
+                {
+                    "name": check.name,
+                    "ok": check.ok,
+                    "detail": check.detail,
+                    "seconds": round(check.seconds, 4),
+                }
+                for check in checks
+            ],
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+    print(f"Report -> {out}")
+    return 0 if all(check.ok for check in checks) else 1
+
+
 # --------------------------------------------------------------------------- #
 # Parser
 # --------------------------------------------------------------------------- #
@@ -269,6 +302,29 @@ def build_parser() -> argparse.ArgumentParser:
         help="Which retriever to score (default: all three, sharing one embedding pass)",
     )
     ev.set_defaults(func=cmd_eval)
+
+    verify = sub.add_parser(
+        "verify", help="Run offline end-to-end checks (no API key or model)"
+    )
+    verify.add_argument(
+        "--products", default=str(ROOT / "data/reference/products.json")
+    )
+    verify.add_argument(
+        "--output", default=str(ROOT / "data/processed/integration_report.json")
+    )
+    verify.add_argument(
+        "--skip-mcp",
+        action="store_true",
+        dest="skip_mcp",
+        help="Skip the stdio client check",
+    )
+    verify.add_argument(
+        "--skip-app",
+        action="store_true",
+        dest="skip_app",
+        help="Skip building the Gradio app",
+    )
+    verify.set_defaults(func=cmd_verify)
 
     return parser
 

@@ -34,6 +34,7 @@ async def stdio_session(
     command: str | None = None,
     args: list[str] | None = None,
     env: dict[str, str] | None = None,
+    quiet: bool = False,
 ) -> AsyncIterator[ClientSession]:
     """Start a local server and speak MCP to it over stdin/stdout."""
     process_env = os.environ.copy()
@@ -45,10 +46,19 @@ async def stdio_session(
         cwd=str(ROOT),
         env=process_env,
     )
-    async with stdio_client(params) as (read, write):
-        async with ClientSession(read, write) as session:
-            await session.initialize()
-            yield session
+    # FastMCP logs each request to stderr; a verification report should stay
+    # readable, so callers can route that log to the null device. subprocess
+    # needs a real file descriptor, so StringIO is not enough.
+    errlog = open(os.devnull, "w") if quiet else None
+    client = stdio_client(params, errlog=errlog) if errlog else stdio_client(params)
+    try:
+        async with client as (read, write):
+            async with ClientSession(read, write) as session:
+                await session.initialize()
+                yield session
+    finally:
+        if errlog is not None:
+            errlog.close()
 
 
 @asynccontextmanager
