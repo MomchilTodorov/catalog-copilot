@@ -1,7 +1,11 @@
 # Retrieval results log
 
-Every number here is produced by `catalog eval` against the 20 labelled queries
-in `data/eval/queries.json`. Reports are written to `data/processed/eval_*.json`.
+Every number here is produced by `catalog eval` against the labelled queries in
+`data/eval/queries.json`. Reports are written to `data/processed/eval_*.json`.
+Experiment 1 uses the original 20 queries; experiment 2 uses all 58.
+
+For the capstone summary across extraction, retrieval, agents and MCP, see
+[`eval-report.md`](eval-report.md).
 
 ## Experiment 1: embedding model and image captions
 
