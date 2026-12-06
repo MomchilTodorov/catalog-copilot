@@ -10,6 +10,7 @@ dependencies = [
     "pillow>=10.0",
     "gradio>=6.0",
     "langgraph>=1.0",
+    "mcp>=1.30",
 ]
 
 [project.optional-dependencies]
@@ -24,6 +25,7 @@ frameworks = [
 
 [project.scripts]
 catalog = "catalog_copilot.cli:main"
+catalog-mcp = "catalog_copilot.mcp_server:main"
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
