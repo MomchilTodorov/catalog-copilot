@@ -1,0 +1,9 @@
+# Runtime dependencies for hosts that install from requirements.txt.
+# The package metadata in pyproject.toml is the source of truth.
+pydantic>=2.9
+httpx>=0.27
+python-dotenv>=1.0
+pillow>=10.0
+gradio>=6.0
+langgraph>=1.0
+mcp>=1.30

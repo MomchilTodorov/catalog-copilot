@@ -75,6 +75,27 @@ The server builds the index at startup. With no key that is the hashing embedder
 and the committed catalogue, so both transports run offline. With a key the
 embeddings come from the cache first, which keeps restarts cheap.
 
+## A real host
+
+The client CLI proves the protocol; it does not prove an agent can use it.
+`mcp_host.py` adds the missing adapter: `MCPToolbox` discovers the server's tool
+list once and exposes the same `specs()` / `call()` surface that `CatalogTools`
+gives the M5 loop. The model does not know whether its tools are in-process or in
+another process.
+
+```powershell
+# discover tools from a stdio server and let the agent choose
+.\.venv\Scripts\python.exe -m catalog_copilot ask "what categories do you have?" --mcp --trace
+
+# or point at a server already running over Streamable HTTP
+.\.venv\Scripts\python.exe -m catalog_copilot ask "compare the Sony WH-1000XM5 with the Bose QuietComfort SE" --mcp-url http://127.0.0.1:8765/mcp --engine graph --trace
+```
+
+This is the integration the M8 write-up originally deferred. Discovery, calls,
+domain errors and permission denials all cross the process boundary, and the
+agent's token trace still works because the usage metadata is collected on the
+model side, not the tool side.
+
 ## What was measured
 
 `tests/test_mcp.py` adds eight tests:
@@ -135,11 +156,9 @@ That is a demo affordance, not a protocol feature.
   allow-list scopes capability; it does not authenticate a caller.
 - **No client pooling or reconnect policy.** Each CLI invocation opens one
   session and closes it. A long-lived host would add retry and session reuse.
-- **No model in the client.** `mcp_client.py` is a protocol client, not an agent
-  host. Wiring an MCP client into `agent.py` would be a different exercise: the
-  model loop, the tool schemas and the evidence checks would all have to move
-  behind the protocol. M5-M7 already demonstrate that loop; M8 demonstrates the
-  boundary.
+- **No model in the client CLI.** `mcp_client.py` is a protocol client, not an
+  agent host. The separate `mcp_host.py` adapter is what lets the M5/M6 loop use
+  the server's tools; the CLI itself stays a thin protocol exerciser.
 - **No benchmark.** There is no latency or quality claim here. The tests verify
   framing, discovery, delegation and denial.
 

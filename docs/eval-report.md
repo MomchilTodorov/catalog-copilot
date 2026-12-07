@@ -7,16 +7,21 @@ support, and lists the failures that shaped the system.
 
 The short version:
 
-- **111 tests pass** and `catalog verify` runs **10/10** end-to-end checks in
-  about 2.6 s with no API key, no network and no model.
+- **122 tests pass** and `catalog verify` runs **10/10** end-to-end checks in
+  about 2.5 s with no API key, no network and no model.
 - Dense retrieval scores **92.4% Recall@5 / 0.867 MRR** on 58 labelled queries.
   BM25 and hybrid fusion lost at every measured setting.
 - The single agent and the LangGraph graph both pass **10/10** declared tasks;
-  the graph grounds **10/10** answers against the agent's **9/10**.
+  the graph grounds **10/10** answers against the agent's **9/10**. On a harder
+  set both pass **10/10** in a clean rerun, but an earlier run had the agent hit
+  the step limit twice -- one run is not enough to rank them.
+- Token accounting is measured for all three engines: median **1,863** (agent),
+  **1,369** (graph) and **9,006** (CrewAI) tokens per question.
 - The CrewAI crew also passes **10/10** and grounds **10/10**, at roughly four
   times the tool calls and eight model requests per question.
 - The four tools are exposed over MCP on stdio and Streamable HTTP, with a
-  permission gate that filters discovery and fails closed on direct calls.
+  permission gate that filters discovery and fails closed on direct calls. A
+  real agent host now discovers and calls them through `MCPToolbox`.
 
 ## What was built
 
@@ -38,7 +43,7 @@ listings -> extract -> Product -> embed -> index -> retrieve -> tools
 | agent | `agent.py` | 10 declared tasks, scripted offline loop in the integration check |
 | graph | `graph.py` | same 10 tasks, route and grounding comparison |
 | crew | `crew.py` | same 10 tasks, framework comparison |
-| MCP | `mcp_server.py`, `mcp_client.py` | 8 protocol tests over real subprocesses |
+| MCP | `mcp_server.py`, `mcp_client.py`, `mcp_host.py` | 9 protocol/host tests over real subprocesses |
 | app / CLI | `app.py`, `cli.py` | app builds offline; `verify` exercises every stage |
 
 ## 1. Extraction
@@ -83,11 +88,11 @@ retrieves only 5% of it. The numbers can move, and they did.
 
 Same ten tasks, same catalogue, same `gemini-3.5-flash-lite`, one run each.
 
-| engine | pass | grounded | routes | repairs | median tool calls | median time | lines |
-|---|---|---|---|---|---|---|---|
-| single agent (M5) | 10/10 | 9/10 | -- | 0 | 1 | 2.0 s | 307 |
-| graph (M6) | 10/10 | 10/10 | 10/10 | 0 | 1 | 2.6 s | 319 |
-| CrewAI (M7) | 10/10 | 10/10 | -- | -- | 4 | 5.5 s | 234 |
+| engine | pass | grounded | routes | repairs | median tool calls | median tokens | median time | lines |
+|---|---|---|---|---|---|---|---|---|
+| single agent (M5) | 10/10 | 9/10 | -- | 0 | 1 | 1,863 | 2.0 s | 307 |
+| graph (M6) | 10/10 | 10/10 | 10/10 | 1 | 1 | 1,369 | 2.6 s | 319 |
+| CrewAI (M7) | 10/10 | 10/10 | -- | -- | 4 | 9,006 | 5.5 s | 234 |
 
 Three readings, in order of confidence:
 
@@ -107,6 +112,43 @@ Three readings, in order of confidence:
 The graph stays the default. CrewAI is a credible way to prototype a fixed
 researcher/writer split; it gives up routing, tool restriction and deterministic
 reflection, which are the controls that caught the failures below.
+
+### The harder task set
+
+The original ten tasks saturated, so a second file
+(`data/eval/agent_tasks_hard.json`) adds ten multi-constraint questions: three
+constraints at once, a shortlist of three, a two-category budget, an exclusion,
+and comparisons that require every named product. The scorer gained
+`expect_all`, `min_hits` and `expect_groups` for these.
+
+| engine | pass | grounded | routes correct | repairs | median tokens |
+|---|---|---|---|---|---|
+| single agent (M5) | 10/10 | 10/10 | -- | 0 | 3,486 |
+| graph (M6) | 10/10 | 10/10 | 9/10 | 0 | 3,290 |
+
+The clean rerun does **not** separate the engines on pass rate, and that is the
+result worth keeping. An earlier run of the same task file had the single agent
+hit the six-step limit on `triple-constraint-headphones` and
+`non-apple-laptop-16gb`: it kept searching instead of narrowing, and never wrote
+an answer. The rerun passed both. Model sampling, not a code change, moved the
+score by two tasks. With one run per task, the hard set is a variance probe, not
+a ranking.
+
+One finding is stable across both runs: the graph routed
+`monitor-keyboard-combo-600` to `general` instead of `lookup`. Its general route
+still produced a valid monitor-and-keyboard pair, so the answer passed while the
+route did not. The task combines two categories and a budget; the router reads it
+as an open-ended request.
+
+The hard set also exposed a false positive in the grounding checker: a correct
+pair total (`$349 + $129 = $478`) was flagged as invented. The checker now
+accepts exact pairwise sums and differences of evidence prices, which covers the
+common "these two together cost" case without blessing arbitrary arithmetic.
+Rounded derivations such as "$100 cheaper" are still flagged, because they are the
+failure mode the check exists for.
+
+The hard set is small and authored by the same person. Its value is that it
+produces failures and variance the easy set hides, not that it crowns an engine.
 
 ## 4. Error analysis
 
@@ -148,6 +190,13 @@ excused.
 trigger a repair. One repair pass, then the answer is reported with the remaining
 problem, so the failure is visible instead of silent.
 
+The hard set exposed the opposite error: a correct pair total (`$349 + $129 =
+$478`) was flagged as invented. The checker now accepts exact pairwise sums and
+differences of evidence prices, which covers the common "these two together cost"
+case without blessing arbitrary arithmetic. Rounded derivations such as
+"$100 cheaper" are still flagged, because they are the failure mode the check
+exists for.
+
 ### Hybrid retrieval promoted a lexical trap
 
 "portable computer under 1200" ranked the MacBook first with dense retrieval and
@@ -169,7 +218,9 @@ Verified:
   unknown id;
 - `--allow` filters discovery and denies a direct call to a hidden tool;
 - both transports complete a real client/server round trip in subprocesses;
-- the client merges JSON arguments and `--arg key=value` shorthand.
+- the client merges JSON arguments and `--arg key=value` shorthand;
+- `MCPToolbox` discovers the server's tools and the M5/M6 loop calls them across
+  the process boundary (`catalog ask --mcp`), so the host is not just a script.
 
 Not covered: resources, prompts, sampling, roots, elicitation, authentication,
 TLS, rate limiting, pooling. The gate scopes capability; it does not authenticate.
@@ -182,7 +233,7 @@ TLS, rate limiting, pooling. The gate scopes capability; it does not authenticat
 |---|---|
 | data.products | 103 products, 10 categories, unique ids |
 | data.queries | 58 queries, all gold source ids exist |
-| data.tasks | 10 agent tasks, tools and ids valid |
+| data.tasks | 20 agent tasks across 2 files; tools and ids valid |
 | extract.offline | 103/103 listings -> a valid Product |
 | index.offline | 103 records, dim 512 |
 | retrieval.dense | 4/4 probes in top 5; price filter holds |
@@ -191,18 +242,22 @@ TLS, rate limiting, pooling. The gate scopes capability; it does not authenticat
 | mcp.stdio | 4 tools listed; `get_product` round trip |
 | app.build | Gradio Blocks built offline (22 components) |
 
-**10/10 in 2.58 s**, plus the unit suite at **111 passed in 5.97 s**. The agent
-check uses `ScriptedToolLLM`, so it verifies the loop and tool dispatch without
-pretending to measure model quality.
+**10/10 in 2.5 s**, plus the unit suite at **122 passed**. The agent check uses
+`ScriptedToolLLM`, so it verifies the loop and tool dispatch without pretending
+to measure model quality.
 
 ## Cost and latency
 
 - **Embeddings:** 103 products and 58 queries per full eval. The free tier allows
   1,000 items/day; `data/cache/embeddings.json` makes reruns free.
-- **Agent eval:** about thirty model calls for ten tasks. No token accounting was
-  instrumented for M5/M6, so their cost is not in the table.
+- **Agent eval:** about thirty model calls for ten tasks. M5 and M6 now sum
+  Gemini's `usageMetadata` per turn: median **1,863** tokens for the single agent
+  and **1,369** for the graph on the easy set, **3,486** and **3,290** on the hard
+  set. The graph's router costs a call, but its specialists send smaller tool
+  schemas, so the medians are close; one run cannot rank them on cost.
 - **Crew:** median eight requests and ~9,006 tokens per question; token counts are
-  approximate because CrewAI estimates input tokens for this model.
+  approximate because CrewAI estimates input tokens for this model. That is
+  roughly 2.4-4.8x the graph's measured median, depending on task set.
 - **Rate limits:** ~15 generateContent requests/minute on the free tier. The crew
   hit 429s often enough that two final runs include 45-50 s backoff and take
   79-98 s end to end. Median latency is more honest than mean; neither is a
@@ -213,8 +268,13 @@ pretending to measure model quality.
 
 - **The author wrote the queries, tasks and system prompt.** The numbers measure
   wiring and grounding against this catalogue, not generalisation.
-- **Ten tasks, one run each.** The task set is at ceiling for the first two
-  engines. One grounding difference is an anecdote with a reproduction.
+- **Ten tasks, one run each.** The original task set is at ceiling for the first
+  two engines. One grounding difference is an anecdote with a reproduction. The
+  hard set produced two step-limit failures on its first run and none on its
+  second, which is exactly why a single run cannot rank the engines.
+- **No human quality rating yet.** The protocol, blind sheet and scoring script
+  exist (`docs/human-eval.md`), but no independent rater has filled the sheet.
+  "Grounded" and "passed the task" are still not "helpful".
 - **The generated half of the catalogue is synthetic.** Names and specs are
   plausible, not authoritative; the curated sixteen keep their real listings.
 - **Labels are partial.** Gold sets are capped at five ids, and for broad queries
@@ -222,10 +282,13 @@ pretending to measure model quality.
 - **One model and one version.** `gemini-3.5-flash-lite`, CrewAI 1.15.50,
   LangGraph 1.2, MCP 1.30. Results will drift with upgrades.
 - **The grounding checker is ours.** It measures one failure mode: prices absent
-  from evidence. It cannot judge whether the recommendation is good.
+  from evidence or from exact pairwise arithmetic. It cannot judge whether the
+  recommendation is good.
 - **Latency includes rate-limit backoff.** It is a cost signal, not a serving
   benchmark.
-- **No human quality rating.** "Grounded" and "passed the task" are not "helpful".
+- **The live demo is temporary.** It runs behind a Gradio share tunnel with no
+  authentication; the link expires and the free Gemini quota is shared with every
+  visitor.
 
 ## Decisions this evaluation produced
 
@@ -242,6 +305,12 @@ pretending to measure model quality.
 5. **Heuristics are fallbacks, not features.** The offline extractor and hashing
    embedder exist so tests and demos run keyless; improving them is not the path
    to better answers.
+6. **The hard set is the regression suite that can fail.** The original ten tasks
+   stay as a smoke test; the multi-constraint file is where a change is allowed
+   to regress visibly.
+7. **Deployment is a thin wrapper.** `app.py`, `requirements.txt` and the
+   Dockerfile add a bind address, a port from the environment and an optional
+   basic-auth pair. No application logic moved.
 
 ## Reproduce
 
@@ -254,23 +323,45 @@ pretending to measure model quality.
 
 # needs GEMINI_API_KEY
 .\.venv\Scripts\python.exe scripts\eval_agent.py
+.\.venv\Scripts\python.exe scripts\eval_agent.py --tasks data/eval/agent_tasks_hard.json --engine graph
 .\.venv\Scripts\python.exe scripts\compare_engines.py
+.\.venv\Scripts\python.exe scripts\compare_engines.py --tasks data/eval/agent_tasks_hard.json
 .\.venv\Scripts\python.exe -m pip install -e ".[frameworks]"
 .\.venv\Scripts\python.exe scripts\compare_frameworks.py
+.\.venv\Scripts\python.exe scripts\human_eval.py sheet   # then fill the CSV
+.\.venv\Scripts\python.exe scripts\human_eval.py score
+
+# demo
+.\.venv\Scripts\python.exe -m catalog_copilot.app --share
+docker build -t catalog-copilot . && docker run --rm -p 7860:7860 -e GEMINI_API_KEY=$env:GEMINI_API_KEY catalog-copilot
 ```
 
-Raw reports are local: `data/processed/eval*.json`, `agent_eval.json`,
-`compare_engines.json`, `compare_frameworks.json`, `integration_report.json`.
+Raw reports are local: `data/processed/eval*.json`, `agent_eval*.json`,
+`compare_engines*.json`, `compare_frameworks.json`, `human_eval_*.{csv,json}`,
+`integration_report.json`.
 
-## What I would do next
+## What remains
 
-- **Human evaluation.** Ten questions, three engines, blind ranking by a person
-  who did not write the prompts. That is the missing dependent variable.
-- **Token accounting for M5/M6.** Wrap the Gemini response usage metadata so the
-  cost comparison is measured for all three engines, not just the crew.
-- **A harder task set.** The current one is at ceiling. Add multi-constraint
-  questions where the near-miss matters, and score whether alternatives survive.
-- **MCP host integration.** Put a real agent behind the client and let it discover
-  the tools, rather than calling them by name from a script.
-- **Real product photography.** The multimodal stage is data-blocked: generated
-  cards contain only text, so captions cannot add visual information.
+The optional backlog is now mostly done:
+
+- **Token accounting for M5/M6.** Done. `usageMetadata` is summed per turn and
+  surfaced in the CLI, app, graph state and eval scripts.
+- **A harder task set.** Done. Ten multi-constraint tasks and a scorer that can
+  require all products, a shortlist or one item per group.
+- **MCP host integration.** Done. `MCPToolbox` lets the real agent discover and
+  call the server's tools.
+- **Human evaluation.** The protocol, blind sheet and scoring script are done; the
+  ratings are not. This is the one optional item that still needs a person.
+- **Deployment.** A temporary Gradio share URL is live, and the repo now has a
+  root entrypoint, requirements file and Dockerfile. A permanent host still needs
+  an account and a secret.
+
+One item remains blocked: **real product photography.** The multimodal stage was
+built, but the image-generation tool available here rejected its credentials, and
+scraping manufacturer photos would raise licensing questions the repo cannot
+answer. The placeholder cards stay, and the offline captioner is documented as a
+wiring check rather than a visual gain.
+
+The honest next experiment is not another metric. It is one independent rater
+filling the sheet in `docs/human-eval.md`; everything else is already measured to
+the limit of a one-person, one-model, ten-task study.

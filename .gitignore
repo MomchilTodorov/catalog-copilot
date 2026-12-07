@@ -12,5 +12,6 @@ __pycache__/
 data/processed/
 data/index/
 *.log
+.gradio/
 
 data/cache/

@@ -67,11 +67,11 @@ loop, no tool-call parser, no `thoughtSignature` bookkeeping.
 
 Same ten tasks, one run each, immediately after the M5/M6 comparison:
 
-| engine | tasks pass | grounded answers | routes correct | repairs | median tool calls | median time | lines |
-|---|---|---|---|---|---|---|---|
-| single agent (M5) | 10/10 | 9/10 | -- | 0 | 1 | 2.0 s | 307 |
-| graph (M6) | 10/10 | 10/10 | 10/10 | 0 | 1 | 2.6 s | 319 |
-| CrewAI (M7) | 10/10 | 10/10 | -- | -- | 4 | 5.5 s | 234 |
+| engine | tasks pass | grounded answers | routes correct | repairs | median tool calls | median tokens | median time | lines |
+|---|---|---|---|---|---|---|---|---|
+| single agent (M5) | 10/10 | 9/10 | -- | 0 | 1 | 1,863 | 2.0 s | 307 |
+| graph (M6) | 10/10 | 10/10 | 10/10 | 1 | 1 | 1,369 | 2.6 s | 319 |
+| CrewAI (M7) | 10/10 | 10/10 | -- | -- | 4 | 9,006 | 5.5 s | 234 |
 
 Three readings:
 
@@ -143,7 +143,10 @@ miss is recorded here instead. The first run's answers are kept locally in
   its ceiling.
 - **One process.** Sequential only; no memory, planning, hierarchical process or
   delegation. Those are CrewAI features this comparison did not exercise.
-- **Token counts are approximate.** CrewAI warned that it was estimating input
+- **Token counts are now comparable.** M5 and M6 report Gemini's own usage
+  metadata (medians 1,863 and 1,369 on the easy set); the crew's 9,006 is roughly
+  2.4-4.8x depending on which hand-built engine and task set you compare.
+- **Crew token counts are approximate.** CrewAI warned that it was estimating input
   tokens (one per four characters) because `gemini-3.5-flash-lite` is not in its
   token-count table. Treat 9,006 as an order of magnitude, not a bill.
 - **One version.** CrewAI's API surface moves quickly; 1.15.50 is what was

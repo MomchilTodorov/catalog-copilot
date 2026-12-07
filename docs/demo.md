@@ -5,6 +5,10 @@ boundary. The first two minutes need no API key; the agent section does.
 
 Run everything from `catalog-copilot/` with the virtual environment's Python.
 
+If you only need a link, the current temporary demo is
+<https://333f3ff5f06b6b890a.gradio.live>. It runs the same code with a free-tier
+key; the link expires and is not authenticated.
+
 ## Before you start
 
 ```powershell
@@ -12,7 +16,7 @@ Run everything from `catalog-copilot/` with the virtual environment's Python.
 .\.venv\Scripts\python.exe -m catalog_copilot verify
 ```
 
-Expected: **111 passed**, then **10/10 checks passed in ~2.6 s**. `verify` touches
+Expected: **122 passed**, then **10/10 checks passed in ~2.5 s**. `verify` touches
 the committed data, the offline extractor, the index, retrieval, the tools, a
 scripted agent loop, the MCP subprocess and the Gradio app. It makes no model
 calls, so it is the fastest way to prove the repository is healthy.

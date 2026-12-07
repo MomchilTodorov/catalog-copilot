@@ -78,10 +78,10 @@ was fixed.
 
 Same ten tasks as M5, run back to back, same catalogue and model:
 
-| engine | tasks pass | grounded answers | routes correct | repairs | median steps | median time |
-|---|---|---|---|---|---|---|
-| single agent (M5) | 10/10 | 9/10 | -- | 0 | 1 | 2.0 s |
-| graph (M6) | **10/10** | **10/10** | **10/10** | 0 | 1 | 2.6 s |
+| engine | tasks pass | grounded answers | routes correct | repairs | median steps | median tokens | median time |
+|---|---|---|---|---|---|---|---|
+| single agent (M5) | 10/10 | 9/10 | -- | 0 | 1 | 1,863 | 2.0 s |
+| graph (M6) | **10/10** | **10/10** | **10/10** | 1 | 1 | **1,369** | 2.6 s |
 
 Two honest readings:
 
@@ -95,6 +95,12 @@ Two honest readings:
 
 The medians hide rate-limit outliers: individual runs took 45-50 s when a 429
 backoff kicked in. Latency is not a reliable comparison on the free tier.
+
+Token use is closer than the architecture suggests: the graph spent a median of
+1,369 tokens against the agent's 1,863. The router adds one small call, but each
+specialist sends a smaller tool schema, and the compare route does not carry the
+other three tools' descriptions. One run is not a cost benchmark; it is enough to
+show the extra layer did not double the bill.
 
 ## What the graph costs
 

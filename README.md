@@ -13,11 +13,15 @@ listings -> extract -> Product -> embed -> index -> retrieve -> tools
                                                               Gradio app / CLI
 ```
 
-**Status:** all ten milestones done (extraction, retrieval + eval, multimodal
-index, Gradio UI, hybrid search experiment, tool-calling agent, LangGraph
-orchestration, CrewAI comparison, MCP server + client, integration report).
-Everything runs offline without an API key; the real path uses a free-tier Gemini
-key. **111 tests pass** and `catalog verify` runs 10 end-to-end checks keylessly.
+**Status:** all ten milestones done, plus the optional backlog: token accounting,
+a harder task set, a real MCP host, a human-evaluation protocol and a deployable
+app. Everything runs offline without an API key; the real path uses a free-tier
+Gemini key. **122 tests pass** and `catalog verify` runs 10 end-to-end checks
+keylessly.
+
+**Live demo:** <https://333f3ff5f06b6b890a.gradio.live> (temporary Gradio share;
+it expires and shares one free-tier quota, so treat it as a demo, not a service).
+Deployment notes are in [`docs/deploy.md`](docs/deploy.md).
 
 Measured, not asserted: retrieval is scored against 58 labelled queries on every
 change, and three agent engines run the same ten declared tasks. The consolidated
@@ -38,6 +42,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m catalog_copilot eval --mode dense --products data/reference/products.json
 .\.venv\Scripts\python.exe -m catalog_copilot verify    # end-to-end, no model
 .\.venv\Scripts\python.exe -m catalog_copilot.app      # http://127.0.0.1:7860
+.\.venv\Scripts\python.exe -m catalog_copilot.app --share   # temporary public URL
 .\.venv\Scripts\python.exe -m catalog_copilot.mcp_client --list   # tools over stdio
 .\.venv\Scripts\python.exe -m pytest
 ```
@@ -59,7 +64,12 @@ copy .env.example .env      # then paste GEMINI_API_KEY=... into .env
 .\.venv\Scripts\python.exe -m catalog_copilot ask "noise cancelling headphones for flights under 400" --trace
 .\.venv\Scripts\python.exe -m catalog_copilot ask "compare the Sony WH-1000XM5 with the Bose QuietComfort SE" --engine graph --trace
 .\.venv\Scripts\python.exe scripts\eval_agent.py      # 10 declared agent tasks
+.\.venv\Scripts\python.exe scripts\eval_agent.py --tasks data/eval/agent_tasks_hard.json --engine graph
 .\.venv\Scripts\python.exe scripts\compare_engines.py # agent vs graph, same tasks
+.\.venv\Scripts\python.exe scripts\compare_engines.py --tasks data/eval/agent_tasks_hard.json
+.\.venv\Scripts\python.exe scripts\human_eval.py sheet   # blind ratings; then fill the CSV
+.\.venv\Scripts\python.exe scripts\human_eval.py score
+.\.venv\Scripts\python.exe -m catalog_copilot ask "what categories do you have?" --mcp --trace
 .\.venv\Scripts\python.exe -m pip install -e ".[frameworks]"  # only for M7
 .\.venv\Scripts\python.exe scripts\compare_frameworks.py      # CrewAI on the same tasks
 ```
@@ -110,12 +120,16 @@ The extraction-built index (not committed) scores 92.6% / 0.866, including the
 not cost retrieval quality.
 
 Milestone 5 is documented separately: [`docs/milestone-5-agent.md`](docs/milestone-5-agent.md).
-The agent scores **10/10** on a declared task set; the tasks and their caveats
-are in that document.
+The agent scores **10/10** on a declared task set, at a median of **1,863 tokens**
+per question; the tasks and their caveats are in that document.
 
 Milestone 6 adds a router and specialists: [`docs/milestone-6-graph.md`](docs/milestone-6-graph.md).
-Both engines pass **10/10**; the graph routes **10/10** correctly and fixes the
-one grounding violation the single agent produced. That is the whole claim.
+Both engines pass **10/10** on the easy set; the graph routes **10/10** correctly,
+fixes the one grounding violation the single agent produced, and used a median of
+**1,369 tokens**. On the harder multi-constraint set both pass **10/10** in a
+clean rerun, but an earlier run had the agent hit the step limit twice -- one run
+cannot rank them. The graph's consistent miss is routing a two-category budget
+question to `general`.
 
 Milestone 7 is the framework comparison: [`docs/milestone-7-frameworks.md`](docs/milestone-7-frameworks.md).
 A CrewAI researcher/writer crew passes **10/10** and grounds **10/10**, but uses
@@ -125,13 +139,27 @@ and loses a useful alternative in the hand-off. The graph stays the default.
 Milestone 8 puts the same four tools behind MCP: [`docs/milestone-8-mcp.md`](docs/milestone-8-mcp.md).
 The server speaks stdio and Streamable HTTP, a permission gate filters discovery
 and fails closed on direct calls, and both transports are tested end to end.
-Tests grew to 109 at that milestone; `tools.py` did not change.
+`mcp_host.py` then lets the real agent discover and call those tools with
+`catalog ask --mcp`, so the boundary has a host, not just a client script.
 
 Milestone 9 ties the stages together: `catalog verify` runs **10/10** offline
 checks (data, extraction, index, retrieval, tools, agent loop, MCP subprocess and
-Gradio app) in ~2.6 s. The final suite is **111 tests**. The consolidated report
+Gradio app) in ~2.5 s. The final suite is **122 tests**. The consolidated report
 is [`docs/eval-report.md`](docs/eval-report.md); the demo script is
-[`docs/demo.md`](docs/demo.md).
+[`docs/demo.md`](docs/demo.md); deployment is [`docs/deploy.md`](docs/deploy.md).
+
+## Optional work
+
+The report's "what next" list was attempted rather than left as a wish:
+
+| item | result |
+|---|---|
+| Token accounting for M5/M6 | `usageMetadata` summed per turn; medians 1,863 / 1,369 tokens |
+| Harder task set | 10 multi-constraint tasks; both 10/10 on rerun, agent hit step limit twice on first run |
+| Real MCP host | `MCPToolbox` + `catalog ask --mcp` / `--mcp-url` |
+| Human evaluation | blind sheet, key and scoring script; **no ratings yet** |
+| Real product photography | blocked: image-generation credentials rejected; licensing unresolved |
+| Deployment | Gradio share live; Dockerfile and root entrypoint added |
 
 ## Layout
 
@@ -150,17 +178,21 @@ catalog_copilot/
   tools.py     the agent's tool surface: schemas, handlers, error values
   agent.py     hand-written tool-calling loop + Gemini function calling
   agent_eval.py  score a run: required tools, cited products, step limit
+  human_eval.py  blind A/B/C rating sheet and summary for the three engines
   graph.py     LangGraph router, four specialists, deterministic reflection
   crew.py      CrewAI researcher/writer port, used by the M7 comparison
   mcp_server.py  the four tools over stdio or Streamable HTTP, with an allow-list
   mcp_client.py  discover or call those tools from a separate process
+  mcp_host.py  MCPToolbox: the agent loop's tools, discovered over MCP
   verify.py    offline end-to-end checks behind `catalog verify`
   vision.py    image captions (Gemini vision / offline echo)
   app.py       Gradio UI: Search and Agent tabs
   cli.py       python -m catalog_copilot <command>
+app.py         root entrypoint for Spaces / Render
+Dockerfile     container image for the same app
 data/raw/      messy supplier listings (seed + generated) + placeholder images
 data/reference/ 103 ground-truth products used to label the eval
-data/eval/     58 labelled queries
+data/eval/     58 labelled queries + easy and hard agent task sets
 scripts/       catalogue generation, query derivation, hybrid tuning
 tests/         extraction, retrieval, agents, MCP, integration
 ```

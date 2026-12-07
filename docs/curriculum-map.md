@@ -127,6 +127,7 @@ number is not written down, the milestone is not done.
 | 7 | Framework comparison | 8.1-8.3, 10.3 | CrewAI rebuild of M6; LOC/quality/latency comparison | done |
 | 8 | MCP | 9.1-9.3, 10.4 | Server + client over stdio and HTTP; permission-denied path tested | done |
 | 9 | Integration | 10.3, 10.5 | End-to-end demo + eval report + README | done |
+| 10 | Optional backlog + deploy | - | token medians, hard task set, MCP host, human protocol, live URL | done (human ratings pending) |
 
 Compressed total: **~35-40 h**, against 101 h as taught. The saving comes from
 dropping lectures, not from skipping the work.

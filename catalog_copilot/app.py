@@ -11,11 +11,12 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import os
 from pathlib import Path
 
 import gradio as gr
 
-from .agent import Agent, format_trace, get_tool_llm
+from .agent import Agent, format_trace, format_usage, get_tool_llm
 from .catalog import load_products
 from .config import ROOT, Settings
 from .embed import Embedder, get_embedder
@@ -104,7 +105,8 @@ def build_app(
                     if state.get("first_reflection")
                     else ""
                 )
-                + f"repaired: {state.get('repaired', False)}"
+                + f"repaired: {state.get('repaired', False)}\n"
+                + format_usage(state.get("usage"))
             )
             return answer, trace
 
@@ -115,6 +117,7 @@ def build_app(
         trace = format_trace(run)
         if run.cited_ids:
             trace += "\n\ncited: " + ", ".join(run.cited_ids)
+        trace += "\n" + format_usage(run.usage)
         return answer, trace
 
     mode = (
@@ -180,7 +183,12 @@ def main() -> None:
         default=str(ROOT / "data/processed/products.json"),
         help="Processed products; falls back to data/reference/products.json",
     )
-    parser.add_argument("--port", type=int, default=7860)
+    parser.add_argument("--port", type=int, default=None)
+    parser.add_argument(
+        "--host",
+        default=None,
+        help="Bind address; defaults to CATALOG_HOST, GRADIO_SERVER_NAME, then 127.0.0.1",
+    )
     parser.add_argument("--share", action="store_true")
     args = parser.parse_args()
 
@@ -192,10 +200,26 @@ def main() -> None:
     embedder = get_embedder(settings)
     store = asyncio.run(build_store(products, embedder))
 
+    host = (
+        args.host
+        or os.environ.get("CATALOG_HOST")
+        or os.environ.get("GRADIO_SERVER_NAME")
+        or "127.0.0.1"
+    )
+    port = (
+        args.port
+        or int(os.environ.get("PORT", "0"))
+        or int(os.environ.get("GRADIO_SERVER_PORT", "0"))
+        or 7860
+    )
+    auth = os.environ.get("CATALOG_APP_AUTH", "")
+    auth_pair = tuple(auth.split(":", 1)) if ":" in auth else None
+
     build_app(store, embedder, settings, products).launch(
-        server_name="127.0.0.1",
-        server_port=args.port,
+        server_name=host,
+        server_port=port,
         share=args.share,
+        auth=auth_pair,
     )
 
 

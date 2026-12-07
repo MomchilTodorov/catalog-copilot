@@ -1,0 +1,82 @@
+# Deploying the demo
+
+**Current temporary deployment:** <https://333f3ff5f06b6b890a.gradio.live>
+(Gradio share, no auth, expires; see route 1).
+
+Three routes, in increasing order of permanence. All of them run the same
+`catalog_copilot.app`; the only differences are the bind address, the port and
+where the Gemini key lives.
+
+The app builds the index at startup. With no `GEMINI_API_KEY` it uses the
+hashing embedder and the Search tab still works; the Agent tab reports that it
+needs a key instead of taking the UI down.
+
+## 1. Temporary public URL (no account)
+
+```powershell
+.\.venv\Scripts\python.exe -m catalog_copilot.app --share
+```
+
+Gradio prints a `https://*.gradio.live` URL. It lives as long as the process.
+Use this for a demo link in a chat, not for a submission that must stay up.
+
+To require a password:
+
+```powershell
+$env:CATALOG_APP_AUTH = "demo:choose-a-password"
+.\.venv\Scripts\python.exe -m catalog_copilot.app --share
+```
+
+## 2. Docker (any container host)
+
+```powershell
+docker build -t catalog-copilot .
+docker run --rm -p 7860:7860 -e GEMINI_API_KEY=$env:GEMINI_API_KEY catalog-copilot
+# http://127.0.0.1:7860
+```
+
+The image binds `0.0.0.0:7860` by default (`CATALOG_HOST`, `PORT`). It installs
+only the runtime dependencies; CrewAI is not needed by the app.
+
+`data/processed/` and `data/index/` are excluded from the build context, so the
+container starts from the committed reference catalogue. That is intentional:
+the image should not depend on a local extraction run.
+
+## 3. Hugging Face Spaces
+
+1. Create a Gradio Space and clone it.
+2. Copy this repository into the Space (or add it as a remote and push).
+3. Add `GEMINI_API_KEY` under **Settings -> Variables and secrets** as a secret.
+   Add `CATALOG_APP_AUTH` too if the Space is public.
+4. Add the Space metadata to the top of `README.md`:
+
+```yaml
+---
+title: Catalog Copilot
+emoji: 🛍️
+colorFrom: indigo
+colorTo: purple
+sdk: gradio
+sdk_version: 6.0.0
+app_file: app.py
+pinned: false
+---
+```
+
+The root `app.py` and `requirements.txt` exist for exactly this layout. The
+Space runs `python app.py`, which forwards to `catalog_copilot.app`.
+
+The same files work on Render or Railway: build with the Dockerfile, set
+`GEMINI_API_KEY`, and use the platform's `PORT`.
+
+## Operational notes
+
+- **Quota is the real limit.** A free Gemini key allows roughly 15 requests per
+  minute. A public demo without a password can be drained by a stranger; set
+  `CATALOG_APP_AUTH` or keep the link private.
+- **The index is rebuilt on every start.** For 103 products this is seconds with
+  the hashing embedder and a handful of embedding calls with Gemini.
+- **No database.** The catalogue and labels are files in `data/`; the app is
+  stateless, so scaling out is safe but pointless at this size.
+- **Health check.** `GET /` returns the Gradio page; a container platform can use
+  that. There is no separate `/health` endpoint.

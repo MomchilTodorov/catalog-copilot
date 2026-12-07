@@ -186,5 +186,7 @@ works offline. The Agent tab needs a key and says so instead of crashing.
   list; that is a product decision, not an oversight.
 - **No parallel tool calls.** Gemini can return several calls in one turn and the
   loop executes them in order; nothing depends on the order today.
-- **No cost accounting.** `max_steps` bounds the damage, but token usage is not
-  recorded. M9's evaluation report is the right place for it.
+- **Cost is measured, not bounded.** `max_steps` still bounds the damage, and the
+  loop now sums Gemini's `usageMetadata` into `AgentRun.usage`. The ten-task run
+  used a median of 1,863 tokens per question (26,807 total). The trace prints it,
+  and `compare_engines.py` uses the same field for the M5/M6 comparison.
