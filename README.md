@@ -16,12 +16,18 @@ listings -> extract -> Product -> embed -> index -> retrieve -> tools
 **Status:** all ten milestones done, plus the optional backlog: token accounting,
 a harder task set, a real MCP host, a human-evaluation protocol and a deployable
 app. Everything runs offline without an API key; the real path uses a free-tier
-Gemini key. **122 tests pass** and `catalog verify` runs 10 end-to-end checks
+Gemini key. **130 tests pass** and `catalog verify` runs 10 end-to-end checks
 keylessly.
 
 **Live demo:** <https://catalog-copilot.onrender.com> (free Render instance; it
 sleeps after ~15 minutes idle, so the first request can take a minute to wake).
 Deployment notes are in [`docs/deploy.md`](docs/deploy.md).
+
+**Public limits:** 10 agent questions and 60 searches per hour per visitor, plus
+shared caps of 60/300 per hour and 150/1,000 per day. They are in-memory sliding
+windows, so a redeploy resets them. Tune with `CATALOG_ASK_*` and
+`CATALOG_SEARCH_*` (see [`.env.example`](.env.example)); set
+`CATALOG_APP_AUTH=user:password` for a genuinely private link.
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/MomchilTodorov/catalog-copilot)
 
@@ -146,7 +152,7 @@ and fails closed on direct calls, and both transports are tested end to end.
 
 Milestone 9 ties the stages together: `catalog verify` runs **10/10** offline
 checks (data, extraction, index, retrieval, tools, agent loop, MCP subprocess and
-Gradio app) in ~2.5 s. The final suite is **122 tests**. The consolidated report
+Gradio app) in ~2.5 s. The final suite is **130 tests**. The consolidated report
 is [`docs/eval-report.md`](docs/eval-report.md); the demo script is
 [`docs/demo.md`](docs/demo.md); deployment is [`docs/deploy.md`](docs/deploy.md).
 

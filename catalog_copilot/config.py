@@ -44,3 +44,50 @@ class Settings:
             llm_model=os.getenv("CATALOG_LLM_MODEL", default_model),
             offline=offline,
         )
+
+
+def _int_env(name: str, default: int) -> int:
+    raw = os.getenv(name, "").strip()
+    if not raw:
+        return default
+    try:
+        return max(0, int(raw))
+    except ValueError:
+        return default
+
+
+@dataclass(frozen=True)
+class RateLimits:
+    """Request budgets for the public demo.
+
+    A zero disables that bucket. The per-IP limits stop one visitor from
+    draining the shared free-tier key; the global limits protect the Gemini
+    quota itself, because every visitor uses the same key.
+    """
+
+    ask_per_ip_hour: int = 10
+    ask_per_ip_day: int = 30
+    ask_global_minute: int = 8
+    ask_global_hour: int = 60
+    ask_global_day: int = 150
+
+    search_per_ip_hour: int = 60
+    search_per_ip_day: int = 200
+    search_global_minute: int = 30
+    search_global_hour: int = 300
+    search_global_day: int = 1000
+
+    @classmethod
+    def from_env(cls) -> "RateLimits":
+        return cls(
+            ask_per_ip_hour=_int_env("CATALOG_ASK_PER_IP_HOUR", 10),
+            ask_per_ip_day=_int_env("CATALOG_ASK_PER_IP_DAY", 30),
+            ask_global_minute=_int_env("CATALOG_ASK_GLOBAL_MINUTE", 8),
+            ask_global_hour=_int_env("CATALOG_ASK_GLOBAL_HOUR", 60),
+            ask_global_day=_int_env("CATALOG_ASK_GLOBAL_DAY", 150),
+            search_per_ip_hour=_int_env("CATALOG_SEARCH_PER_IP_HOUR", 60),
+            search_per_ip_day=_int_env("CATALOG_SEARCH_PER_IP_DAY", 200),
+            search_global_minute=_int_env("CATALOG_SEARCH_GLOBAL_MINUTE", 30),
+            search_global_hour=_int_env("CATALOG_SEARCH_GLOBAL_HOUR", 300),
+            search_global_day=_int_env("CATALOG_SEARCH_GLOBAL_DAY", 1000),
+        )

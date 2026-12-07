@@ -18,10 +18,11 @@ import gradio as gr
 
 from .agent import Agent, format_trace, format_usage, get_tool_llm
 from .catalog import load_products
-from .config import ROOT, Settings
+from .config import ROOT, RateLimits, Settings
 from .embed import Embedder, get_embedder
 from .graph import build_catalog_graph
 from .index import build_store
+from .ratelimit import RateLimiter, client_ip
 from .retrieve import DenseRetriever
 from .schemas import Product
 from .store import VectorStore
@@ -59,12 +60,23 @@ def build_app(
     embedder: Embedder,
     settings: Settings,
     products: list[Product],
+    limiter: RateLimiter | None = None,
 ) -> gr.Blocks:
     categories = sorted({r.metadata["category"] for r in store._records})
+    limiter = limiter or RateLimiter(RateLimits.from_env())
 
-    async def search(query: str, k: int, category: str, max_price: float | None):
+    async def search(
+        query: str,
+        k: int,
+        category: str,
+        max_price: float | None,
+        request: gr.Request,
+    ):
         if not query or not query.strip():
             return [], "Type a query first."
+        decision = limiter.check(client_ip(request), "search")
+        if not decision.allowed:
+            return [], decision.message
         vector = (await embedder.embed([query], kind="query"))[0]
         hits = store.search(
             vector,
@@ -84,11 +96,14 @@ def build_app(
     except Exception as exc:  # a missing key must not take the whole UI down
         agent_error = f"The agent needs a Gemini key: {exc}"
 
-    async def ask(question: str, engine: str):
+    async def ask(question: str, engine: str, request: gr.Request):
         if agent is None:
             return agent_error, ""
         if not question or not question.strip():
             return "Type a question first.", ""
+        decision = limiter.check(client_ip(request), "ask")
+        if not decision.allowed:
+            return decision.message, ""
 
         if engine == "graph" and graph is not None:
             state = await graph.ainvoke({"question": question})
@@ -130,7 +145,10 @@ def build_app(
         gr.Markdown(
             "## Catalog Copilot\n"
             "A 103-product catalogue with semantic search and a tool-calling agent. "
-            f"Embeddings: **{mode}** · indexed products: **{len(store)}**"
+            f"Embeddings: **{mode}** · indexed products: **{len(store)}**\n\n"
+            f"<sub>Public demo limits: **{limiter.limits.ask_per_ip_hour or 'unlimited'}** "
+            f"agent questions and **{limiter.limits.search_per_ip_hour or 'unlimited'}** "
+            "searches per hour per visitor, plus a shared daily budget.</sub>"
         )
         with gr.Tabs():
             with gr.Tab("Search"):

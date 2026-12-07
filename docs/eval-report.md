@@ -7,7 +7,7 @@ support, and lists the failures that shaped the system.
 
 The short version:
 
-- **122 tests pass** and `catalog verify` runs **10/10** end-to-end checks in
+- **130 tests pass** and `catalog verify` runs **10/10** end-to-end checks in
   about 2.5 s with no API key, no network and no model.
 - Dense retrieval scores **92.4% Recall@5 / 0.867 MRR** on 58 labelled queries.
   BM25 and hybrid fusion lost at every measured setting.
@@ -242,7 +242,7 @@ TLS, rate limiting, pooling. The gate scopes capability; it does not authenticat
 | mcp.stdio | 4 tools listed; `get_product` round trip |
 | app.build | Gradio Blocks built offline (22 components) |
 
-**10/10 in 2.5 s**, plus the unit suite at **122 passed**. The agent check uses
+**10/10 in 2.5 s**, plus the unit suite at **130 passed**. The agent check uses
 `ScriptedToolLLM`, so it verifies the loop and tool dispatch without pretending
 to measure model quality.
 

@@ -156,6 +156,12 @@ behind a stable public URL.
 - **Quota is the real limit.** A free Gemini key allows roughly 15 requests per
   minute. A public demo without a password can be drained by a stranger; set
   `CATALOG_APP_AUTH` or keep the link private.
+- **Request budgets.** The app enforces sliding windows per visitor and across
+  all visitors: by default 10 agent questions and 60 searches per hour per IP,
+  plus shared caps of 60/300 per hour and 150/1,000 per day. The counters live
+  in memory, so a restart or a free-tier sleep resets them; they are a quota
+  guard, not a security boundary. Override with `CATALOG_ASK_*` and
+  `CATALOG_SEARCH_*`; `0` disables a bucket.
 - **The index is rebuilt on every start.** For 103 products this is seconds with
   the hashing embedder and a handful of embedding calls with Gemini.
 - **No database.** The catalogue and labels are files in `data/`; the app is

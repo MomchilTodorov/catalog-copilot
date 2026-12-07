@@ -16,7 +16,7 @@ key; the link expires and is not authenticated.
 .\.venv\Scripts\python.exe -m catalog_copilot verify
 ```
 
-Expected: **122 passed**, then **10/10 checks passed in ~2.5 s**. `verify` touches
+Expected: **130 passed**, then **10/10 checks passed in ~2.5 s**. `verify` touches
 the committed data, the offline extractor, the index, retrieval, the tools, a
 scripted agent loop, the MCP subprocess and the Gradio app. It makes no model
 calls, so it is the fastest way to prove the repository is healthy.
