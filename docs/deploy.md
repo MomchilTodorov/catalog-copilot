@@ -69,6 +69,19 @@ Space runs `python app.py`, which forwards to `catalog_copilot.app`.
 The same files work on Render or Railway: build with the Dockerfile, set
 `GEMINI_API_KEY`, and use the platform's `PORT`.
 
+## Verified
+
+The current share link was checked end to end on 2026-12-07:
+
+- `GET /` returned HTTP 200 with the Gradio page;
+- a `/ask` call with `engine=graph` returned a category answer through the public
+  tunnel, with `route: browse`, `tools: list_categories`, `reflection: clean`
+  and `814 total` tokens.
+
+That is the same loop `catalog verify` exercises offline, now with a real model
+behind a public URL. The link is temporary; the Docker and Spaces routes above are
+how to make it durable.
+
 ## Operational notes
 
 - **Quota is the real limit.** A free Gemini key allows roughly 15 requests per
