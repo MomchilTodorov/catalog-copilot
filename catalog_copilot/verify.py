@@ -96,19 +96,28 @@ async def run_checks(
         return f"{len(queries)} queries, all gold source ids exist"
 
     async def data_tasks() -> str:
-        payload = json.loads(
-            (ROOT / "data/eval/agent_tasks.json").read_text(encoding="utf-8")
-        )
+        task_files = sorted((ROOT / "data/eval").glob("agent_tasks*.json"))
+        assert task_files, "no agent task files"
         product_ids = {p.id for p in products}
-        assert len(payload) >= 10, f"only {len(payload)} tasks"
-        for task in payload:
-            unknown = set(task.get("must_call", [])) - TOOL_NAMES
-            assert not unknown, f"{task['id']} needs unknown tools: {unknown}"
-            bad_ids = set(task.get("expect_any", [])) - product_ids
-            assert not bad_ids, f"{task['id']} expects unknown ids: {bad_ids}"
-            if task.get("expect_route"):
-                assert task["expect_route"] in ROUTES, f"{task['id']} has a bad route"
-        return f"{len(payload)} agent tasks, tools and ids valid"
+        total = 0
+        for task_file in task_files:
+            payload = json.loads(task_file.read_text(encoding="utf-8"))
+            total += len(payload)
+            for task in payload:
+                unknown = set(task.get("must_call", [])) - TOOL_NAMES
+                assert not unknown, f"{task['id']} needs unknown tools: {unknown}"
+                expected = [
+                    *task.get("expect_any", []),
+                    *task.get("expect_all", []),
+                    *(pid for group in task.get("expect_groups", []) for pid in group),
+                ]
+                bad_ids = set(expected) - product_ids
+                assert not bad_ids, f"{task['id']} expects unknown ids: {bad_ids}"
+                if task.get("expect_groups"):
+                    assert all(task["expect_groups"]), f"{task['id']} has an empty group"
+                if task.get("expect_route"):
+                    assert task["expect_route"] in ROUTES, f"{task['id']} has a bad route"
+        return f"{total} agent tasks across {len(task_files)} files; tools and ids valid"
 
     async def extract_offline() -> str:
         raw = json.loads(

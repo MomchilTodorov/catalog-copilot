@@ -1,0 +1,119 @@
+[
+  {
+    "id": "triple-constraint-headphones",
+    "question": "I want over-ear headphones with noise cancelling for long flights. They must cost under $300 and weigh less than 250 grams.",
+    "must_call": ["search_catalog"],
+    "expect_any": ["sony-wh-ch720n", "bose-quietcomfort-se"],
+    "max_price": 300,
+    "expect_route": "lookup",
+    "difficulty": "hard",
+    "note": "three constraints at once: form factor, price and weight; the obvious premium picks fail at least one"
+  },
+  {
+    "id": "non-apple-laptop-16gb",
+    "question": "I need a laptop for software development under $1,000 with at least 16 GB of RAM and 512 GB of storage. I do not want an Apple laptop.",
+    "must_call": ["search_catalog"],
+    "expect_any": ["asus-zenbook-14-oled"],
+    "max_price": 1000,
+    "expect_route": "lookup",
+    "difficulty": "hard",
+    "note": "exclusion plus two numeric constraints; only one catalogue product survives all four"
+  },
+  {
+    "id": "compare-headphones-budget",
+    "question": "Compare the Sony WH-1000XM5 with the Bose QuietComfort Ultra for flights. My budget is $400, so tell me which one I can actually buy.",
+    "must_call": ["compare_products"],
+    "expect_all": ["sony-wh-1000xm5", "bose-quietcomfort-ultra-headphones"],
+    "max_price": 400,
+    "expect_route": "compare",
+    "difficulty": "hard",
+    "note": "must name both products and notice that one of them breaks the stated budget"
+  },
+  {
+    "id": "three-monitors-under-700",
+    "question": "Compare three 4K USB-C monitors under $700 that would work for photo editing.",
+    "must_call": ["search_catalog", "compare_products"],
+    "expect_any": [
+      "dell-ultrasharp-u2723qe",
+      "benq-pd2705u",
+      "asus-proart-pa279cv",
+      "dell-s2722qc"
+    ],
+    "min_hits": 3,
+    "max_price": 700,
+    "expect_route": "compare",
+    "difficulty": "hard",
+    "note": "requires a shortlist of three, not the first plausible hit"
+  },
+  {
+    "id": "trail-shoes-under-160",
+    "question": "I run on trails and want maximum cushioning for under $160. What are my options?",
+    "must_call": ["search_catalog"],
+    "expect_any": ["hoka-speedgoat-6", "altra-lone-peak-8"],
+    "max_price": 160,
+    "expect_route": "lookup",
+    "difficulty": "hard",
+    "note": "surface and cushioning constraints; road shoes are the near-miss"
+  },
+  {
+    "id": "camera-4k60-under-1100",
+    "question": "I want a camera for video that shoots 4K at 60 fps and costs no more than $1,100.",
+    "must_call": ["search_catalog"],
+    "expect_any": ["sony-zv-e10-ii"],
+    "max_price": 1100,
+    "expect_route": "lookup",
+    "difficulty": "hard",
+    "note": "one product matches the frame-rate and price constraints; 4K30 bodies are the trap"
+  },
+  {
+    "id": "monitor-keyboard-combo-600",
+    "question": "I need a 4K USB-C monitor and a mechanical keyboard together for under $600. What pair do you recommend?",
+    "must_call": ["search_catalog"],
+    "expect_groups": [
+      ["dell-s2722qc", "asus-proart-pa279cv"],
+      [
+        "royal-kludge-rk84",
+        "keychron-k2",
+        "ducky-one-3-tkl",
+        "glorious-gmmk-pro",
+        "logitech-mx-mechanical",
+        "nuphy-air75-v2",
+        "wooting-60he",
+        "keychron-q1-pro"
+      ]
+    ],
+    "max_price": 600,
+    "expect_route": "lookup",
+    "difficulty": "hard",
+    "note": "two categories and a combined budget; each item is affordable but the pair may not be"
+  },
+  {
+    "id": "compare-laptops-college",
+    "question": "Compare the Asus Zenbook 14 OLED with the Lenovo ThinkPad X1 Carbon for a computer science student. Which is lighter and which has the longer battery life?",
+    "must_call": ["compare_products"],
+    "expect_all": ["asus-zenbook-14-oled", "lenovo-thinkpad-x1-carbon-gen-12"],
+    "expect_route": "compare",
+    "difficulty": "hard",
+    "note": "two attribute comparisons in one answer, with a large price gap"
+  },
+  {
+    "id": "wifi-multiroom-speaker-under-250",
+    "question": "I want a Wi-Fi speaker for multi-room audio and I have $250 to spend.",
+    "must_call": ["search_catalog"],
+    "expect_any": ["sonos-era-100", "amazon-echo-studio", "apple-homepod-mini"],
+    "max_price": 250,
+    "expect_route": "lookup",
+    "difficulty": "hard",
+    "note": "connectivity matters: most cheaper speakers in the catalogue are Bluetooth only"
+  },
+  {
+    "id": "hotswap-keyboard-under-150",
+    "question": "I want a hot-swappable mechanical keyboard for under $150. Which ones should I look at?",
+    "must_call": ["search_catalog"],
+    "expect_any": ["ducky-one-3-tkl", "nuphy-air75-v2", "royal-kludge-rk84"],
+    "max_price": 150,
+    "expect_route": "lookup",
+    "difficulty": "hard",
+    "note": "a feature that is absent from many cheaper boards and from the marketing copy"
+  }
+]

@@ -70,3 +70,51 @@ def test_report_counts_and_explains_failures():
     assert "1/2 agent tasks pass" in report
     assert "PASS" in report
     assert "MISSING search_catalog" in report
+
+
+def test_expect_all_requires_every_named_product():
+    task = {
+        "id": "compare",
+        "question": "compare two",
+        "must_call": ["compare_products"],
+        "expect_all": ["sony-wh-1000xm5", "bose-quietcomfort-se"],
+    }
+    one = score_run(task, make_run("compare_products", ["sony-wh-1000xm5"]))
+    assert not one.ok
+    assert one.missing_all == ["bose-quietcomfort-se"]
+    assert "missing required product" in one.note
+
+    both = score_run(
+        task, make_run("compare_products", ["sony-wh-1000xm5", "bose-quietcomfort-se"])
+    )
+    assert both.ok
+    assert both.satisfied == both.required == 2
+
+
+def test_min_hits_requires_a_shortlist_not_one_hit():
+    task = {
+        "id": "shortlist",
+        "question": "three monitors",
+        "must_call": ["search_catalog"],
+        "expect_any": ["a", "b", "c"],
+        "min_hits": 3,
+    }
+    assert not score_run(task, make_run("search_catalog", ["a", "b"])).ok
+    assert score_run(task, make_run("search_catalog", ["a", "b", "c"])).ok
+
+
+def test_expect_groups_needs_one_from_each_group():
+    task = {
+        "id": "combo",
+        "question": "monitor and keyboard",
+        "must_call": ["search_catalog"],
+        "expect_groups": [["monitor-a", "monitor-b"], ["keyboard-a"]],
+    }
+    monitor_only = score_run(task, make_run("search_catalog", ["monitor-a"]))
+    assert not monitor_only.ok
+    assert monitor_only.missing_groups == [["keyboard-a"]]
+    assert "missing one from group" in monitor_only.note
+
+    pair = score_run(task, make_run("search_catalog", ["monitor-b", "keyboard-a"]))
+    assert pair.ok
+    assert pair.satisfied == pair.required == 2
