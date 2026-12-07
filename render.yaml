@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: catalog-copilot
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && pip install --no-deps .
+    startCommand: python app.py
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: CATALOG_PROVIDER
+        value: gemini
+      - key: CATALOG_LLM_MODEL
+        value: gemini-3.5-flash-lite
+      - key: CATALOG_OFFLINE
+        value: "0"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: CATALOG_APP_AUTH
+        sync: false

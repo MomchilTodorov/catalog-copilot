@@ -159,7 +159,7 @@ The report's "what next" list was attempted rather than left as a wish:
 | Real MCP host | `MCPToolbox` + `catalog ask --mcp` / `--mcp-url` |
 | Human evaluation | blind sheet, key and scoring script; **no ratings yet** |
 | Real product photography | blocked: image-generation credentials rejected; licensing unresolved |
-| Deployment | Gradio share live and checked; `scripts/deploy_space.py` creates the named HF Space once authenticated |
+| Deployment | Gradio share live and checked; `render.yaml` for a named free URL; HF Gradio Spaces now require PRO |
 
 ## Layout
 

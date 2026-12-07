@@ -3,7 +3,13 @@
 **Current temporary deployment:** <https://333f3ff5f06b6b890a.gradio.live>
 (Gradio share, no auth, expires; see route 1).
 
-Three routes, in increasing order of permanence. All of them run the same
+> **Hugging Face note (2026-12-07):** creating a Gradio Space on free `cpu-basic`
+> now returns `402 Payment Required`; Gradio and Docker Spaces require a PRO
+> subscription. Static Spaces remain free but cannot run this app. The HF deploy
+> script is still in the repo for accounts with PRO; use Render for a free named
+> URL.
+
+Four routes, in increasing order of permanence. All of them run the same
 `catalog_copilot.app`; the only differences are the bind address, the port and
 where the Gemini key lives.
 
@@ -94,8 +100,35 @@ pinned: false
 The root `app.py` and `requirements.txt` exist for exactly this layout. The
 Space runs `python app.py`, which forwards to `catalog_copilot.app`.
 
-The same files work on Render or Railway: build with the Dockerfile, set
-`GEMINI_API_KEY`, and use the platform's `PORT`.
+## 4. Render (free named URL)
+
+The repo includes `render.yaml`:
+
+```yaml
+services:
+  - type: web
+    name: catalog-copilot
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && pip install --no-deps .
+    startCommand: python app.py
+```
+
+Steps:
+
+1. Create a free Render account with GitHub.
+2. **New -> Blueprint**, connect `MomchilTodorov/catalog-copilot`, and apply.
+3. Set `GEMINI_API_KEY` when Render asks for the `sync: false` secret. Set
+   `CATALOG_APP_AUTH` too if you want the public URL password-protected.
+4. Wait for the first build. The URL is `https://catalog-copilot.onrender.com`
+   (Render appends a suffix if the name is taken).
+
+The free tier sleeps after about 15 minutes of inactivity; the first request
+after that takes a cold-start minute. The Agent tab works once
+`GEMINI_API_KEY` is set.
+
+Railway or Fly.io work the same way with the Dockerfile: set
+`GEMINI_API_KEY` and let the platform supply `PORT`.
 
 ## Verified
 
