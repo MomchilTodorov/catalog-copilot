@@ -48,6 +48,30 @@ the image should not depend on a local extraction run.
 
 ## 3. Hugging Face Spaces
 
+The repo includes a script that creates or updates a named Space and uploads only
+the runtime files:
+
+```powershell
+# one-time authentication; stores the token outside the repo
+.\.venv\Scripts\hf.exe auth login
+
+# create/update <your-user>/catalog-copilot and set the Gemini secret from .env
+.\.venv\Scripts\python.exe scripts\deploy_space.py --repo catalog-copilot
+```
+
+The resulting URLs are stable:
+
+- `https://huggingface.co/spaces/<your-user>/catalog-copilot`
+- `https://<your-user>-catalog-copilot.hf.space`
+
+The script stages `app.py`, `requirements.txt`, `catalog_copilot/`,
+`data/reference/products.json` and `data/raw/images/`; it leaves out
+`data/processed`, `data/index`, caches, tests and the virtualenv. It sets
+`GEMINI_API_KEY` as a Space secret from your local `.env` unless you pass
+`--no-secret`.
+
+If you prefer the web UI:
+
 1. Create a Gradio Space and clone it.
 2. Copy this repository into the Space (or add it as a remote and push).
 3. Add `GEMINI_API_KEY` under **Settings -> Variables and secrets** as a secret.
