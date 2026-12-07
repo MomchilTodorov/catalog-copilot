@@ -21,12 +21,17 @@ from catalog_copilot.graph import (
 )
 
 
-def make_run(answer: str, ids: tuple[str, ...] = ("sony-wh-1000xm5",), price: float = 349.99):
+def make_run(
+    answer: str,
+    ids: tuple[str, ...] = ("sony-wh-1000xm5",),
+    price: float = 349.99,
+    usage: dict[str, int] | None = None,
+):
     results = [
         {"id": product_id, "name": product_id, "price_usd": price} for product_id in ids
     ]
     steps = [Step(tool="search_catalog", args={}, result={"results": results})]
-    return AgentRun(answer=answer, steps=steps, messages=[])
+    return AgentRun(answer=answer, steps=steps, messages=[], usage=usage or {})
 
 
 class FakeRunner:
@@ -84,6 +89,13 @@ def test_price_parsing_and_grounding():
     assert price_mentions("It costs $1,299.99 or $349.") == [1299.99, 349.0]
     assert ungrounded_prices("Only $349.99.", [349.99]) == []
     assert ungrounded_prices("Actually $399.00.", [349.99]) == [399.0]
+
+
+def test_a_total_of_two_catalogue_prices_is_grounded():
+    assert ungrounded_prices("Together they cost $478.00.", [349.0, 129.0]) == []
+    assert ungrounded_prices("The difference is $220.00.", [349.0, 129.0]) == []
+    # Arithmetic does not excuse an unrelated number.
+    assert ungrounded_prices("Together they cost $479.00.", [349.0, 129.0]) == [479.0]
 
 
 def test_the_shoppers_budget_is_not_an_invented_price():
@@ -149,6 +161,30 @@ async def test_repair_happens_at_most_once():
     assert len(runner.questions) == 2
     assert state["repaired"] is True
     assert "prices not present" in state["reflection"]
+
+
+async def test_usage_is_summed_across_a_repair():
+    runner = FakeRunner(
+        [
+            make_run(
+                "The Sony is $399.00.",
+                usage={"prompt_tokens": 10, "output_tokens": 2, "total_tokens": 12},
+            ),
+            make_run(
+                "The Sony is $349.99.",
+                usage={"prompt_tokens": 20, "output_tokens": 5, "total_tokens": 25},
+            ),
+        ]
+    )
+    graph = build_graph({"lookup": runner}, FakeRouter("lookup"))
+
+    state = await graph.ainvoke({"question": "headphones"})
+
+    assert state["usage"] == {
+        "prompt_tokens": 30,
+        "output_tokens": 7,
+        "total_tokens": 37,
+    }
 
 
 async def test_lookup_without_a_citation_is_repaired():

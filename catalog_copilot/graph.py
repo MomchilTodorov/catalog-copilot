@@ -30,7 +30,7 @@ from typing import Any, Protocol, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
-from .agent import SYSTEM, Agent, AgentRun, get_tool_llm
+from .agent import SYSTEM, Agent, AgentRun, add_usage, get_tool_llm
 from .config import Settings
 from .llm import JsonLLM, LLMError, get_llm
 from .tools import CatalogTools
@@ -113,6 +113,7 @@ class GraphState(TypedDict, total=False):
     prices: list[float]
     tools: list[str]
     steps: int
+    usage: dict[str, int]
     reflection: str
     first_reflection: str
     repaired: bool
@@ -167,7 +168,20 @@ def allowed_prices(question: str) -> list[float]:
 
 
 def ungrounded_prices(answer: str, evidence: list[float]) -> list[float]:
-    known = {round(price, 2) for price in evidence}
+    """Prices in the answer that are neither evidence nor simple arithmetic.
+
+    A shopper-facing answer often adds two catalogue prices to show a combined
+    total. Treating that sum as invented made the checker flag a correct answer,
+    so exact pairwise sums and differences are allowed. This is deliberately
+    narrow: it does not bless arbitrary arithmetic, and a three-item total still
+    needs to be checked by a human.
+    """
+    values = [round(price, 2) for price in evidence]
+    known = set(values)
+    for index, first in enumerate(values):
+        for second in values[index + 1 :]:
+            known.add(round(first + second, 2))
+            known.add(round(abs(first - second), 2))
     return [price for price in price_mentions(answer) if round(price, 2) not in known]
 
 
@@ -214,6 +228,7 @@ def _state_from_run(run: AgentRun) -> GraphState:
         "prices": prices_from_run(run),
         "tools": [step.tool for step in run.steps],
         "steps": len(run.steps),
+        "usage": dict(run.usage),
     }
 
 
@@ -267,6 +282,7 @@ def build_graph(runners: dict[str, Runner], router: Router):
         )
         run = await runners[state["route"]].run(state["question"] + correction)
         updated = _state_from_run(run)
+        updated["usage"] = add_usage(dict(state.get("usage", {})), run.usage)
         updated["repaired"] = True
         updated["first_reflection"] = state["reflection"]
         updated["reflection"] = reflect(

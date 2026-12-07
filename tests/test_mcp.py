@@ -26,6 +26,7 @@ from catalog_copilot.mcp_client import (
     parse_arguments,
     stdio_session,
 )
+from catalog_copilot.mcp_host import MCPToolbox
 from catalog_copilot.mcp_server import build_server, parse_allow
 from catalog_copilot.schemas import Product
 from catalog_copilot.store import Hit, product_record
@@ -156,6 +157,27 @@ async def test_stdio_client_round_trip_and_permission_denial():
         )
         assert denied.isError
         assert "not permitted" in _text(denied)
+
+
+async def test_toolbox_adapter_discovers_and_calls_tools():
+    async with stdio_session(
+        args=["-m", "catalog_copilot.mcp_server", "--allow", "get_product"],
+        env={"CATALOG_OFFLINE": "1"},
+        quiet=True,
+    ) as session:
+        toolbox = await MCPToolbox.connect(session)
+
+        assert [spec.name for spec in toolbox.specs()] == ["get_product"]
+        found = await toolbox.call("get_product", {"product_id": "sony-wh-1000xm5"})
+        assert found["brand"] == "Sony"
+
+        missing = await toolbox.call("get_product", {"product_id": "ghost"})
+        assert "error" in missing
+
+        denied = await toolbox.call(
+            "compare_products", {"product_ids": ["sony-wh-1000xm5"]}
+        )
+        assert "not permitted" in denied["error"]
 
 
 def _free_port() -> int:

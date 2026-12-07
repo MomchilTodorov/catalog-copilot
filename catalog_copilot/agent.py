@@ -58,6 +58,8 @@ class ToolCall:
 class AssistantTurn:
     text: str | None = None
     tool_calls: list[ToolCall] = field(default_factory=list)
+    # Provider-reported usage for this turn, normalised to prompt/output/total.
+    usage: dict[str, int] | None = None
 
 
 @dataclass
@@ -67,12 +69,20 @@ class Step:
     result: Any
 
 
+def add_usage(total: dict[str, int], usage: dict[str, int] | None) -> dict[str, int]:
+    """Add one turn's token counts into a running total."""
+    for key, value in (usage or {}).items():
+        total[key] = total.get(key, 0) + value
+    return total
+
+
 @dataclass
 class AgentRun:
     answer: str
     steps: list[Step]
     messages: list[dict[str, Any]]
     truncated: bool = False
+    usage: dict[str, int] = field(default_factory=dict)
 
     @property
     def cited_ids(self) -> list[str]:
@@ -204,7 +214,21 @@ class GeminiToolLLM:
                         thought_signature=part.get("thoughtSignature"),
                     )
                 )
-        return AssistantTurn(text="\n".join(t for t in texts if t).strip() or None, tool_calls=calls)
+        raw_usage = data.get("usageMetadata") or {}
+        usage = (
+            {
+                "prompt_tokens": int(raw_usage.get("promptTokenCount", 0)),
+                "output_tokens": int(raw_usage.get("candidatesTokenCount", 0)),
+                "total_tokens": int(raw_usage.get("totalTokenCount", 0)),
+            }
+            if raw_usage
+            else None
+        )
+        return AssistantTurn(
+            text="\n".join(t for t in texts if t).strip() or None,
+            tool_calls=calls,
+            usage=usage,
+        )
 
 
 class ScriptedToolLLM:
@@ -248,15 +272,17 @@ class Agent:
     async def run(self, question: str) -> AgentRun:
         messages: list[dict[str, Any]] = [{"role": "user", "text": question}]
         steps: list[Step] = []
+        usage: dict[str, int] = {}
         allowed = {spec.name for spec in self._specs}
 
         for _ in range(self.max_steps):
             turn = await self.llm.turn(system=self.system, messages=messages, tools=self._specs)
+            add_usage(usage, turn.usage)
 
             if not turn.tool_calls:
                 answer = turn.text or "I could not find an answer in the catalogue."
                 messages.append({"role": "assistant", "text": answer})
-                return AgentRun(answer=answer, steps=steps, messages=messages)
+                return AgentRun(answer=answer, steps=steps, messages=messages, usage=usage)
 
             messages.append(
                 {"role": "assistant", "text": turn.text, "tool_calls": turn.tool_calls}
@@ -281,6 +307,7 @@ class Agent:
             steps=steps,
             messages=messages,
             truncated=True,
+            usage=usage,
         )
 
 
@@ -295,6 +322,16 @@ def format_trace(run: AgentRun) -> str:
     if not lines:
         lines.append("(no tool calls)")
     return "\n".join(lines)
+
+
+def format_usage(usage: dict[str, int] | None) -> str:
+    if not usage:
+        return "tokens: not reported"
+    return (
+        f"tokens: {usage.get('prompt_tokens', 0):,} in / "
+        f"{usage.get('output_tokens', 0):,} out / "
+        f"{usage.get('total_tokens', 0):,} total"
+    )
 
 
 def get_tool_llm(settings) -> ToolLLM:

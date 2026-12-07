@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 from .config import ROOT, Settings
-from .agent import Agent, format_trace, get_tool_llm
+from .agent import Agent, format_trace, format_usage, get_tool_llm
 from .catalog import load_products
 from .embed import get_embedder
 from .evaluate import format_comparison, format_report, load_queries, run_eval
@@ -24,6 +24,8 @@ from .extract import ExtractionError, extract_many, heuristic_extract
 from .graph import build_catalog_graph
 from .index import build_store
 from .llm import LLMError, get_llm
+from .mcp_client import http_session, stdio_session
+from .mcp_host import MCPToolbox
 from .retrieve import DenseRetriever, build_retrievers
 from .schemas import Product, RawListing
 from .store import VectorStore
@@ -145,7 +147,56 @@ def cmd_search(args: argparse.Namespace) -> int:
     return 0
 
 
+def _print_graph_state(state: dict, trace: bool) -> None:
+    print(state.get("answer", ""))
+    if not trace:
+        return
+    print("\nGraph state:")
+    print(f"route: {state.get('route')} ({state.get('reason', '')})")
+    print(f"tools: {', '.join(state.get('tools', [])) or 'none'}")
+    print(f"cited: {', '.join(state.get('cited', [])) or 'none'}")
+    print(f"reflection: {state.get('reflection') or 'clean'}")
+    if state.get("first_reflection"):
+        print(f"first reflection: {state['first_reflection']}")
+    print(f"repaired: {state.get('repaired', False)}")
+    print(format_usage(state.get("usage")))
+
+
+def _print_agent_run(run, trace: bool) -> None:
+    print(run.answer)
+    if not trace:
+        return
+    print("\nTool trace:")
+    print(format_trace(run))
+    print(f"cited products: {', '.join(run.cited_ids) or 'none'}")
+    print(format_usage(run.usage))
+
+
+async def _ask_over_mcp(args: argparse.Namespace) -> int:
+    settings = Settings.from_env()
+    context = (
+        http_session(args.mcp_url)
+        if args.mcp_url
+        else stdio_session(env={"CATALOG_OFFLINE": "1"}, quiet=True)
+    )
+    async with context as session:
+        tools = await MCPToolbox.connect(session)
+        if args.engine == "graph":
+            graph = build_catalog_graph(settings, tools, max_steps=args.max_steps)
+            state = await graph.ainvoke({"question": args.question})
+            _print_graph_state(state, args.trace)
+            return 1 if state.get("reflection") else 0
+
+        agent = Agent(get_tool_llm(settings), tools, max_steps=args.max_steps)
+        run = await agent.run(args.question)
+        _print_agent_run(run, args.trace)
+        return 1 if run.truncated else 0
+
+
 def cmd_ask(args: argparse.Namespace) -> int:
+    if args.mcp or args.mcp_url:
+        return asyncio.run(_ask_over_mcp(args))
+
     settings = Settings.from_env()
     products = load_products(Path(args.products))
     embedder = get_embedder(settings)
@@ -156,26 +207,12 @@ def cmd_ask(args: argparse.Namespace) -> int:
     if args.engine == "graph":
         graph = build_catalog_graph(settings, tools, max_steps=args.max_steps)
         state = asyncio.run(graph.ainvoke({"question": args.question}))
-        print(state.get("answer", ""))
-        if args.trace:
-            print("\nGraph state:")
-            print(f"route: {state.get('route')} ({state.get('reason', '')})")
-            print(f"tools: {', '.join(state.get('tools', [])) or 'none'}")
-            print(f"cited: {', '.join(state.get('cited', [])) or 'none'}")
-            print(f"reflection: {state.get('reflection') or 'clean'}")
-            if state.get("first_reflection"):
-                print(f"first reflection: {state['first_reflection']}")
-            print(f"repaired: {state.get('repaired', False)}")
+        _print_graph_state(state, args.trace)
         return 1 if state.get("reflection") else 0
 
     agent = Agent(get_tool_llm(settings), tools, max_steps=args.max_steps)
     run = asyncio.run(agent.run(args.question))
-
-    print(run.answer)
-    if args.trace:
-        print("\nTool trace:")
-        print(format_trace(run))
-        print(f"cited products: {', '.join(run.cited_ids) or 'none'}")
+    _print_agent_run(run, args.trace)
     return 1 if run.truncated else 0
 
 
@@ -288,6 +325,16 @@ def build_parser() -> argparse.ArgumentParser:
         help="agent: one loop with all tools; graph: router + specialists + reflection",
     )
     ask.add_argument("--trace", action="store_true", help="Print every tool call and its result")
+    ask.add_argument(
+        "--mcp",
+        action="store_true",
+        help="Discover tools from a local MCP stdio server instead of using them in-process",
+    )
+    ask.add_argument(
+        "--mcp-url",
+        default=None,
+        help="Discover tools from an MCP Streamable HTTP endpoint",
+    )
     ask.set_defaults(func=cmd_ask)
 
     ev = sub.add_parser("eval", help="Score retrieval against the labelled query set")

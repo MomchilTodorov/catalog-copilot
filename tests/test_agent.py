@@ -111,6 +111,28 @@ async def test_no_tool_call_at_all_still_answers(tools):
     assert run.steps == []
 
 
+async def test_usage_is_summed_across_turns(tools):
+    llm = ScriptedToolLLM(
+        [
+            AssistantTurn(
+                tool_calls=[ToolCall("list_categories", {})],
+                usage={"prompt_tokens": 10, "output_tokens": 2, "total_tokens": 12},
+            ),
+            AssistantTurn(
+                text="Done.",
+                usage={"prompt_tokens": 20, "output_tokens": 5, "total_tokens": 25},
+            ),
+        ]
+    )
+    run = await Agent(llm, tools).run("what do you sell?")
+
+    assert run.usage == {
+        "prompt_tokens": 30,
+        "output_tokens": 7,
+        "total_tokens": 37,
+    }
+
+
 def test_gemini_translation_uses_user_role_for_function_responses():
     messages = [
         {"role": "user", "text": "find headphones"},

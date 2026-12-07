@@ -12,6 +12,7 @@ Three questions:
 
 from __future__ import annotations
 
+import argparse
 import asyncio
 import json
 import statistics
@@ -43,22 +44,40 @@ def summarize(rows: list[dict], engine: str) -> dict:
     grounded = sum(1 for row in rows if not row["ungrounded"])
     return {
         "engine": engine,
+        "tasks": len(rows),
         "pass": passes,
         "grounded": grounded,
         "median_steps": statistics.median(row["steps"] for row in rows),
         "median_seconds": round(statistics.median(row["seconds"] for row in rows), 1),
+        "median_tokens": statistics.median(
+            row.get("usage", {}).get("total_tokens", 0) for row in rows
+        ),
+        "total_tokens": sum(
+            row.get("usage", {}).get("total_tokens", 0) for row in rows
+        ),
         "routes_ok": sum(1 for row in rows if row.get("route_ok")),
         "repairs": sum(1 for row in rows if row.get("repaired")),
     }
 
 
 async def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--tasks",
+        default="data/eval/agent_tasks.json",
+        help="Task file; the hard set is data/eval/agent_tasks_hard.json",
+    )
+    args = parser.parse_args()
+
     settings = Settings.from_env()
     products_path = ROOT / "data/processed/products.json"
     if not products_path.exists():
         products_path = ROOT / "data/reference/products.json"
     products = load_products(products_path)
-    tasks = json.loads((ROOT / "data/eval/agent_tasks.json").read_text(encoding="utf-8"))
+    tasks_path = Path(args.tasks)
+    if not tasks_path.is_absolute():
+        tasks_path = ROOT / tasks_path
+    tasks = json.loads(tasks_path.read_text(encoding="utf-8"))
 
     embedder = get_embedder(settings)
     store = await build_store(products, embedder)
@@ -88,7 +107,9 @@ async def main() -> int:
                 "answer": run.answer,
                 "prices": prices,
                 "allowed": allowed,
+                "cited": run.cited_ids,
                 "seconds": elapsed,
+                "usage": run.usage,
             }
         )
         print(f"  {'PASS' if result.ok else 'FAIL'}  {task['id']:<34} {elapsed:5.1f}s")
@@ -117,12 +138,14 @@ async def main() -> int:
                 "steps": result.steps,
                 "ungrounded": bad,
                 "answer": state.get("answer", ""),
+                "cited": state.get("cited", []),
                 "seconds": elapsed,
                 "route": state.get("route"),
                 "route_ok": route_ok,
                 "repaired": bool(state.get("repaired")),
                 "reflection": state.get("reflection", ""),
                 "first_reflection": state.get("first_reflection", ""),
+                "usage": state.get("usage", {}),
             }
         )
         print(
@@ -134,19 +157,24 @@ async def main() -> int:
     agent_summary = summarize(agent_rows, "agent")
     graph_summary = summarize(graph_rows, "graph")
 
-    print("\nengine  pass   grounded  routes  repairs  median steps  median s")
-    print("-" * 70)
+    print("\nengine  pass      grounded  routes  repairs  median steps  median tokens  median s")
+    print("-" * 86)
     for summary in (agent_summary, graph_summary):
         print(
-            f"{summary['engine']:<8}{summary['pass']:>2}/10   "
-            f"{summary['grounded']:>2}/10     "
-            f"{summary['routes_ok']:>2}/10   "
+            f"{summary['engine']:<8}{summary['pass']:>2}/{summary['tasks']}   "
+            f"{summary['grounded']:>2}/{summary['tasks']}     "
+            f"{summary['routes_ok']:>2}/{summary['tasks']}   "
             f"{summary['repairs']:>2}       "
             f"{summary['median_steps']:>4}          "
+            f"{summary['median_tokens']:>7.0f}       "
             f"{summary['median_seconds']:>5}"
         )
 
-    out = ROOT / "data/processed/compare_engines.json"
+    out = ROOT / "data/processed" / (
+        "compare_engines_hard.json"
+        if tasks_path.stem.endswith("hard")
+        else "compare_engines.json"
+    )
     out.write_text(
         json.dumps({"agent": agent_rows, "graph": graph_rows}, indent=2, ensure_ascii=False),
         encoding="utf-8",
@@ -158,7 +186,7 @@ async def main() -> int:
         print("\nGraph failures / ungrounded answers:")
         for row in failures:
             print(f"  {row['id']}: {row['ungrounded'] or row['reflection']}")
-    return 0 if graph_summary["pass"] == 10 else 1
+    return 0 if graph_summary["pass"] == len(tasks) else 1
 
 
 if __name__ == "__main__":
