@@ -23,6 +23,8 @@ keylessly.
 it expires and shares one free-tier quota, so treat it as a demo, not a service).
 Deployment notes are in [`docs/deploy.md`](docs/deploy.md).
 
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/MomchilTodorov/catalog-copilot)
+
 Measured, not asserted: retrieval is scored against 58 labelled queries on every
 change, and three agent engines run the same ten declared tasks. The consolidated
 report is [`docs/eval-report.md`](docs/eval-report.md); the experiment log is
