@@ -19,8 +19,8 @@ app. Everything runs offline without an API key; the real path uses a free-tier
 Gemini key. **122 tests pass** and `catalog verify` runs 10 end-to-end checks
 keylessly.
 
-**Live demo:** <https://333f3ff5f06b6b890a.gradio.live> (temporary Gradio share;
-it expires and shares one free-tier quota, so treat it as a demo, not a service).
+**Live demo:** <https://catalog-copilot.onrender.com> (free Render instance; it
+sleeps after ~15 minutes idle, so the first request can take a minute to wake).
 Deployment notes are in [`docs/deploy.md`](docs/deploy.md).
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/MomchilTodorov/catalog-copilot)
@@ -161,7 +161,7 @@ The report's "what next" list was attempted rather than left as a wish:
 | Real MCP host | `MCPToolbox` + `catalog ask --mcp` / `--mcp-url` |
 | Human evaluation | blind sheet, key and scoring script; **no ratings yet** |
 | Real product photography | blocked: image-generation credentials rejected; licensing unresolved |
-| Deployment | Gradio share live and checked; `render.yaml` for a named free URL; HF Gradio Spaces now require PRO |
+| Deployment | Render demo live and verified end to end; HF Gradio Spaces now require PRO; Dockerfile untested |
 
 ## Layout
 

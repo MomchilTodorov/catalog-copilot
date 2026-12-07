@@ -1,7 +1,8 @@
 # Deploying the demo
 
-**Current temporary deployment:** <https://333f3ff5f06b6b890a.gradio.live>
-(Gradio share, no auth, expires; see route 1).
+**Current deployment:** <https://catalog-copilot.onrender.com> (free Render
+instance; sleeps after inactivity, no auth). Gradio share and Docker remain
+alternatives below.
 
 > **Hugging Face note (2026-12-07):** creating a Gradio Space on free `cpu-basic`
 > now returns `402 Payment Required`; Gradio and Docker Spaces require a PRO
@@ -137,16 +138,18 @@ Railway or Fly.io work the same way with the Dockerfile: set
 
 ## Verified
 
-The current share link was checked end to end on 2026-12-07:
+The Render deployment was checked end to end on 2026-12-07:
 
 - `GET /` returned HTTP 200 with the Gradio page;
-- a `/ask` call with `engine=graph` returned a category answer through the public
-  tunnel, with `route: browse`, `tools: list_categories`, `reflection: clean`
-  and `814 total` tokens.
+- `/gradio_api/info` exposed the public `/search` and `/ask` endpoints;
+- `/ask` with `engine=graph` returned a category answer, with `route: browse`,
+  `tools: list_categories`, `reflection: clean` and `787 total` tokens;
+- `/search` for "noise cancelling headphones for flights under 400" returned
+  three gallery images plus the ranked Markdown list, so the hosted copy serves
+  the placeholder product images too.
 
 That is the same loop `catalog verify` exercises offline, now with a real model
-behind a public URL. The link is temporary; the Docker and Spaces routes above are
-how to make it durable.
+behind a stable public URL.
 
 ## Operational notes
 
