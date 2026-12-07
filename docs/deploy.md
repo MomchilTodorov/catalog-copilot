@@ -35,6 +35,10 @@ docker run --rm -p 7860:7860 -e GEMINI_API_KEY=$env:GEMINI_API_KEY catalog-copil
 # http://127.0.0.1:7860
 ```
 
+> The Dockerfile is prepared but was not built in this environment: Docker
+> Desktop's daemon was not running. The Gradio share route was verified end to
+> end. Treat the container as untested until `docker build` succeeds once.
+
 The image binds `0.0.0.0:7860` by default (`CATALOG_HOST`, `PORT`). It installs
 only the runtime dependencies; CrewAI is not needed by the app.
 

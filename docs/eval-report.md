@@ -152,7 +152,7 @@ produces failures and variance the easy set hides, not that it crowns an engine.
 
 ## 4. Error analysis
 
-Four failures are worth more than the pass rates.
+Several failures are worth more than the pass rates.
 
 ### The crew lost a useful near-miss
 
