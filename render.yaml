@@ -7,6 +7,10 @@ services:
     startCommand: python app.py
     healthCheckPath: /
     envVars:
+      # The app defaults to 127.0.0.1 for local use; a hosted container must
+      # listen on all interfaces or the health check never connects.
+      - key: CATALOG_HOST
+        value: 0.0.0.0
       - key: PYTHON_VERSION
         value: "3.12.7"
       - key: CATALOG_PROVIDER

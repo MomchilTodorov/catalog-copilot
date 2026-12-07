@@ -127,6 +127,11 @@ The free tier sleeps after about 15 minutes of inactivity; the first request
 after that takes a cold-start minute. The Agent tab works once
 `GEMINI_API_KEY` is set.
 
+`render.yaml` sets `CATALOG_HOST=0.0.0.0`. The app defaults to `127.0.0.1` so a
+local `python app.py` is not exposed on the LAN, but a hosted container must
+listen on all interfaces or Render's health check on `PORT` (10000) never
+connects and the deploy sits in "waiting for health check".
+
 Railway or Fly.io work the same way with the Dockerfile: set
 `GEMINI_API_KEY` and let the platform supply `PORT`.
 
