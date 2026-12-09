@@ -22,6 +22,7 @@ dev = [
     "pytest>=8.0",
     "pytest-asyncio>=0.24",
 ]
+pgvector = ["psycopg[binary]>=3.2"]
 # Only the M7 comparison needs CrewAI; the rest of the package runs without it.
 frameworks = [
     "crewai[google-genai]>=1.15",
