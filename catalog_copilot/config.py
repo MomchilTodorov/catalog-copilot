@@ -7,7 +7,7 @@ module has to know about `os.environ`.
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -25,6 +25,7 @@ class Settings:
     api_key: str | None = None
     llm_model: str = "gemini-2.5-flash"
     offline: bool = False
+    pgvector_dsn: str | None = field(default=None, repr=False)
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -43,6 +44,7 @@ class Settings:
             api_key=api_key,
             llm_model=os.getenv("CATALOG_LLM_MODEL", default_model),
             offline=offline,
+            pgvector_dsn=os.getenv("CATALOG_PGVECTOR_DSN"),
         )
 
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 
+from .embed import Embedder, GeminiEmbedder
 from .store import Hit, Record
 
 
@@ -16,12 +17,19 @@ def _vector_literal(vector: list[float]) -> str:
 
 
 class PgVectorIndex:
-    def __init__(self, dsn: str, name: str, dimension: int):
+    def __init__(self, dsn: str | None, name: str, dimension: int):
         if not dsn:
             raise PgVectorError("Set CATALOG_PGVECTOR_DSN to use PostgreSQL retrieval.")
         self._dsn = dsn
         self.name = name
         self.dimension = dimension
+
+    @classmethod
+    def for_embedder(
+        cls, dsn: str | None, embedder: Embedder, *, namespace: str = "catalog"
+    ) -> PgVectorIndex:
+        model = embedder.model if isinstance(embedder, GeminiEmbedder) else type(embedder).__name__
+        return cls(dsn, f"{namespace}:{model}:{embedder.dim}", embedder.dim)
 
     def _connect(self):
         try:
@@ -39,16 +47,16 @@ class PgVectorIndex:
             raise PgVectorError("Index records must be nonempty and match the embedding dimension.")
 
         rows = [
-            (
-                self.name,
-                record.id,
-                position,
-                record.text,
-                json.dumps(record.metadata),
-                _vector_literal(record.vector),
-            )
+            {
+                "id": record.id,
+                "position": position,
+                "body": record.text,
+                "metadata": record.metadata,
+                "embedding": record.vector,
+            }
             for position, record in enumerate(records)
         ]
+        payload = json.dumps(rows, allow_nan=False)
         with self._connect() as conn:
             # The conflict update locks this index row until the replacement commits.
             conn.execute(
@@ -63,15 +71,16 @@ class PgVectorIndex:
             conn.execute(
                 "DELETE FROM catalog_vector_records WHERE index_name = %s", (self.name,)
             )
-            with conn.cursor() as cursor:
-                cursor.executemany(
-                    """
-                    INSERT INTO catalog_vector_records
-                        (index_name, id, position, body, metadata, embedding)
-                    VALUES (%s, %s, %s, %s, %s::jsonb, %s::vector)
-                    """,
-                    rows,
-                )
+            conn.execute(
+                """
+                INSERT INTO catalog_vector_records
+                    (index_name, id, position, body, metadata, embedding)
+                SELECT %s, id, position, body, metadata, embedding::text::vector
+                FROM jsonb_to_recordset(%s::jsonb)
+                    AS records(id text, position integer, body text, metadata jsonb, embedding jsonb)
+                """,
+                (self.name, payload),
+            )
 
     def size(self) -> int:
         with self._connect() as conn:

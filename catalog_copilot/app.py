@@ -22,8 +22,9 @@ from .config import ROOT, RateLimits, Settings
 from .embed import Embedder, get_embedder
 from .graph import build_catalog_graph
 from .index import build_store
+from .pgstore import PgVectorError, PgVectorIndex
 from .ratelimit import RateLimiter, client_ip
-from .retrieve import DenseRetriever
+from .retrieve import DenseRetriever, PgVectorRetriever, Retriever
 from .schemas import Product
 from .store import VectorStore
 from .tools import CatalogTools
@@ -61,9 +62,12 @@ def build_app(
     settings: Settings,
     products: list[Product],
     limiter: RateLimiter | None = None,
+    *,
+    retriever: Retriever | None = None,
 ) -> gr.Blocks:
     categories = sorted({r.metadata["category"] for r in store._records})
     limiter = limiter or RateLimiter(RateLimits.from_env())
+    retriever = retriever or DenseRetriever(store, embedder)
 
     async def search(
         query: str,
@@ -77,9 +81,8 @@ def build_app(
         decision = limiter.check(client_ip(request), "search")
         if not decision.allowed:
             return [], decision.message
-        vector = (await embedder.embed([query], kind="query"))[0]
-        hits = store.search(
-            vector,
+        hits = await retriever.search(
+            query,
             k=int(k),
             category=None if category in (None, "all") else category,
             max_price=max_price or None,
@@ -90,7 +93,7 @@ def build_app(
     graph = None
     agent_error = ""
     try:
-        tools = CatalogTools(DenseRetriever(store, embedder), products)
+        tools = CatalogTools(retriever, products)
         agent = Agent(get_tool_llm(settings), tools, max_steps=6)
         graph = build_catalog_graph(settings, tools, max_steps=6)
     except Exception as exc:  # a missing key must not take the whole UI down
@@ -208,6 +211,7 @@ def main() -> None:
         help="Bind address; defaults to CATALOG_HOST, GRADIO_SERVER_NAME, then 127.0.0.1",
     )
     parser.add_argument("--share", action="store_true")
+    parser.add_argument("--backend", choices=["memory", "pgvector"], default="memory")
     args = parser.parse_args()
 
     settings = Settings.from_env()
@@ -217,6 +221,14 @@ def main() -> None:
     products = load_products(path)
     embedder = get_embedder(settings)
     store = asyncio.run(build_store(products, embedder))
+    retriever = None
+    if args.backend == "pgvector":
+        try:
+            index = PgVectorIndex.for_embedder(settings.pgvector_dsn, embedder)
+            index.replace(store.records)
+            retriever = PgVectorRetriever(index, embedder, len(store))
+        except PgVectorError as exc:
+            parser.exit(2, f"error: {exc}\n")
 
     host = (
         args.host
@@ -233,7 +245,7 @@ def main() -> None:
     auth = os.environ.get("CATALOG_APP_AUTH", "")
     auth_pair = tuple(auth.split(":", 1)) if ":" in auth else None
 
-    build_app(store, embedder, settings, products).launch(
+    build_app(store, embedder, settings, products, retriever=retriever).launch(
         server_name=host,
         server_port=port,
         share=args.share,

@@ -26,7 +26,8 @@ from .index import build_store
 from .llm import LLMError, get_llm
 from .mcp_client import http_session, stdio_session
 from .mcp_host import MCPToolbox
-from .retrieve import DenseRetriever, build_retrievers
+from .pgstore import PgVectorError, PgVectorIndex
+from .retrieve import DenseRetriever, PgVectorRetriever, build_retrievers
 from .schemas import Product, RawListing
 from .store import VectorStore
 from .tools import CatalogTools
@@ -122,7 +123,17 @@ def cmd_index(args: argparse.Namespace) -> int:
             path = fallback
     products = load_products(path)
     embedder = get_embedder(settings)
+    index = (
+        PgVectorIndex.for_embedder(settings.pgvector_dsn, embedder)
+        if args.backend == "pgvector"
+        else None
+    )
     store = asyncio.run(build_store(products, embedder))
+    if index is not None:
+        index.replace(store.records)
+        print(f"Indexed {len(store)} products in PostgreSQL (dim {embedder.dim}).")
+        return 0
+
     out = Path(args.output)
     store.save(out)
     print(f"Indexed {len(store)} products with {type(embedder).__name__} (dim {embedder.dim}) -> {out}")
@@ -132,9 +143,14 @@ def cmd_index(args: argparse.Namespace) -> int:
 def cmd_search(args: argparse.Namespace) -> int:
     settings = Settings.from_env()
     embedder = get_embedder(settings)
-    store = VectorStore.load(Path(args.index))
-    vector = asyncio.run(embedder.embed([args.query], kind="query"))[0]
-    hits = store.search(vector, k=args.k, category=args.category, max_price=args.max_price)
+    if args.backend == "pgvector":
+        index = PgVectorIndex.for_embedder(settings.pgvector_dsn, embedder)
+        retriever = PgVectorRetriever(index, embedder, index.size())
+    else:
+        retriever = DenseRetriever(VectorStore.load(Path(args.index)), embedder)
+    hits = asyncio.run(
+        retriever.search(args.query, k=args.k, category=args.category, max_price=args.max_price)
+    )
 
     if not hits:
         print("No matches.")
@@ -304,11 +320,13 @@ def build_parser() -> argparse.ArgumentParser:
     index = sub.add_parser("index", help="Embed the processed products into a vector store")
     index.add_argument("--products", default=str(ROOT / "data/processed/products_captioned.json"))
     index.add_argument("--output", default=str(ROOT / "data/index/store.json"))
+    index.add_argument("--backend", choices=["memory", "pgvector"], default="memory")
     index.set_defaults(func=cmd_index)
 
     search = sub.add_parser("search", help="Semantic search over the index")
     search.add_argument("query")
     search.add_argument("--index", default=str(ROOT / "data/index/store.json"))
+    search.add_argument("--backend", choices=["memory", "pgvector"], default="memory")
     search.add_argument("-k", type=int, default=5)
     search.add_argument("--category", default=None)
     search.add_argument("--max-price", type=float, default=None, dest="max_price")
@@ -380,7 +398,7 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         return args.func(args)
-    except (LLMError, ExtractionError) as exc:
+    except (LLMError, ExtractionError, PgVectorError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 

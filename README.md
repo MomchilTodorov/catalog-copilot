@@ -36,6 +36,29 @@ change, and three agent engines run the same ten declared tasks. The consolidate
 report is [`docs/eval-report.md`](docs/eval-report.md); the experiment log is
 [`docs/results.md`](docs/results.md).
 
+## PostgreSQL vector search
+
+Start the local PostgreSQL service, install the optional driver and index the
+reference catalog. Offline mode uses deterministic hashing vectors and works
+without a model key.
+
+```powershell
+docker compose -f compose.pgvector.yml up -d --wait
+.\.venv\Scripts\python.exe -m pip install -e ".[pgvector]"
+$env:CATALOG_PGVECTOR_DSN = 'postgresql://catalog:catalog-local@127.0.0.1:5433/catalog'
+$env:CATALOG_OFFLINE = '1'
+.\.venv\Scripts\python.exe -m catalog_copilot index --backend pgvector --products data/reference/products.json
+.\.venv\Scripts\python.exe -m catalog_copilot search "headphones for commuting" --backend pgvector --category headphones --max-price 400
+.\.venv\Scripts\python.exe -m catalog_copilot.app --backend pgvector --products data/reference/products.json
+```
+
+The Compose service binds to localhost and uses a development password.
+For an existing PostgreSQL database with pgvector available, apply
+[`sql/pgvector.sql`](sql/pgvector.sql) and set the DSN in your environment.
+The app indexes its selected catalog on startup. CLI indexing and search must
+use the same embedding configuration. Hashing and Gemini use separate indexes.
+The default backend for the CLI and app is `memory`.
+
 ## Quickstart
 
 ```powershell
