@@ -10,6 +10,8 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from pathlib import Path
+from statistics import median
+from time import perf_counter
 
 from .retrieve import Retriever
 from .store import Hit
@@ -50,11 +52,13 @@ async def run_eval(
     k: int = 5,
     *,
     vectors: list[list[float]] | None = None,
+    measure_latency: bool = False,
 ) -> dict:
     """Score one retriever. `vectors` lets the caller embed the query set once."""
     results = []
     for index, query in enumerate(queries):
         vector = vectors[index] if vectors is not None else None
+        started = perf_counter()
         hits = await retriever.search(
             query.query,
             k=k,
@@ -62,17 +66,19 @@ async def run_eval(
             max_price=query.max_price,
             vector=vector,
         )
-        results.append(
-            {
-                "query": query.query,
-                "expected": query.expected,
-                "got": [h.record.metadata["source_id"] for h in hits],
-                "recall": recall_at_k(hits, query.expected, k),
-                "rr": reciprocal_rank(hits, query.expected),
-            }
-        )
+        elapsed_ms = (perf_counter() - started) * 1000
+        result = {
+            "query": query.query,
+            "expected": query.expected,
+            "got": [h.record.metadata["source_id"] for h in hits],
+            "recall": recall_at_k(hits, query.expected, k),
+            "rr": reciprocal_rank(hits, query.expected),
+        }
+        if measure_latency:
+            result["search_ms"] = elapsed_ms
+        results.append(result)
 
-    return {
+    report = {
         "retriever": getattr(retriever, "name", type(retriever).__name__),
         "k": k,
         "n": len(results),
@@ -84,6 +90,9 @@ async def run_eval(
         "mrr": sum(r["rr"] for r in results) / len(results),
         "results": results,
     }
+    if measure_latency:
+        report["median_search_ms"] = median(item["search_ms"] for item in results)
+    return report
 
 
 def format_report(report: dict) -> str:

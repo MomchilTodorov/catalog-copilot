@@ -59,6 +59,14 @@ The app indexes its selected catalog on startup. CLI indexing and search must
 use the same embedding configuration. Hashing and Gemini use separate indexes.
 The default backend for the CLI and app is `memory`.
 
+Compare both backends with the same embeddings and query filters. See
+the [PostgreSQL comparison](docs/results.md#postgresql-vector-search-comparison)
+for the measured results and conditions.
+
+```powershell
+.\.venv\Scripts\python.exe -m catalog_copilot eval --mode compare-pgvector --products data/reference/products.json --output data/processed/pgvector-benchmark.json
+```
+
 ## Quickstart
 
 ```powershell

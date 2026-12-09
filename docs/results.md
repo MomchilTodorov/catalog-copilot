@@ -153,6 +153,32 @@ regression: richer structured records did not cost retrieval quality.
 - **Generated half is synthetic.** Names and specs are plausible, not
   authoritative. The curated sixteen keep their real listings.
 
+## PostgreSQL vector search comparison
+
+The comparison uses the same 103 reference products, 58 labelled queries,
+category and price filters, and precomputed vectors for both backends. Both
+use exact cosine search. The PostgreSQL run used a temporary PGlite 0.6.3
+database with pgvector 0.8.7 on the same Windows machine as the Python run.
+
+| Embeddings | Backend | Recall@5 | MRR | Median search |
+|---|---|---:|---:|---:|
+| Offline hashing (512d) | Python | 76.9% | 0.744 | 5.31 ms |
+| Offline hashing (512d) | PostgreSQL | 76.9% | 0.741 | 3.04 ms |
+| Cached Gemini (768d) | Python | 92.4% | 0.867 | 8.03 ms |
+| Cached Gemini (768d) | PostgreSQL | 92.4% | 0.867 | 6.28 ms |
+
+With Gemini, both backends returned the same products in the same order for all
+58 queries. With hashing, 52 of 58 top-five rankings matched exactly. These
+results check that moving retrieval to a database preserves measured quality
+on this sample. The latency includes opening a loopback connection per
+PostgreSQL query and excludes embedding generation. Treat it as a local timing
+for this dataset and runtime. A deployment with a native server, a different
+network, or a larger catalog needs its own measurements.
+
+Use the [PostgreSQL setup](../README.md#postgresql-vector-search) to reproduce
+the comparison. Set `CATALOG_OFFLINE=1` for hashing. Use your configured Gemini
+key with offline mode disabled for the Gemini run.
+
 ## How to reproduce
 
 ```powershell

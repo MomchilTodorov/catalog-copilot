@@ -237,11 +237,23 @@ def cmd_eval(args: argparse.Namespace) -> int:
     products = load_products(Path(args.products))
     queries = load_queries(Path(args.queries))
     embedder = get_embedder(settings)
+    compare_pgvector = args.mode == "compare-pgvector"
+    index = (
+        PgVectorIndex.for_embedder(settings.pgvector_dsn, embedder, namespace="benchmark")
+        if compare_pgvector
+        else None
+    )
     store = asyncio.run(build_store(products, embedder))
-    records = [r for r in store.records]
-    retrievers = build_retrievers(store, embedder, records)
-
-    modes = ["dense", "bm25", "hybrid"] if args.mode == "all" else [args.mode]
+    if index is not None:
+        index.replace(store.records)
+        retrievers = {
+            "dense": DenseRetriever(store, embedder),
+            "pgvector": PgVectorRetriever(index, embedder, len(store)),
+        }
+        modes = ["dense", "pgvector"]
+    else:
+        retrievers = build_retrievers(store, embedder, store.records)
+        modes = ["dense", "bm25", "hybrid"] if args.mode == "all" else [args.mode]
     vectors = None
     if any(m in ("dense", "hybrid") for m in modes):
         # Embed the whole query set once: 58 queries, one batch, one quota hit.
@@ -249,17 +261,30 @@ def cmd_eval(args: argparse.Namespace) -> int:
 
     reports = {}
     for mode in modes:
-        reports[mode] = asyncio.run(run_eval(retrievers[mode], queries, k=args.k, vectors=vectors))
+        reports[mode] = asyncio.run(
+            run_eval(
+                retrievers[mode], queries, k=args.k, vectors=vectors, measure_latency=compare_pgvector
+            )
+        )
         reports[mode]["embedder"] = type(embedder).__name__
         print(format_report(reports[mode]))
         print()
+
+    if compare_pgvector:
+        dense_rows = reports["dense"]["results"]
+        postgres_rows = reports["pgvector"]["results"]
+        same_order = sum(a["got"] == b["got"] for a, b in zip(dense_rows, postgres_rows, strict=True))
+        reports["pgvector"]["same_rank_order_as_dense"] = same_order
+        print(f"Identical top-{args.k} rankings: {same_order}/{len(queries)}")
+        for mode, report in reports.items():
+            print(f"{mode} median search: {report['median_search_ms']:.2f} ms")
 
     out = Path(args.output)
     out.parent.mkdir(parents=True, exist_ok=True)
     payload = reports if len(reports) > 1 else next(iter(reports.values()))
     out.write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
-    if len(reports) > 1:
+    if len(reports) > 1 and not compare_pgvector:
         print(format_comparison(reports))
     print(f"\nReport -> {out}")
     return 0
@@ -362,9 +387,9 @@ def build_parser() -> argparse.ArgumentParser:
     ev.add_argument("-k", type=int, default=5)
     ev.add_argument(
         "--mode",
-        choices=["all", "dense", "bm25", "hybrid"],
+        choices=["all", "dense", "bm25", "hybrid", "compare-pgvector"],
         default="all",
-        help="Which retriever to score (default: all three, sharing one embedding pass)",
+        help="Use compare-pgvector to measure Python and PostgreSQL cosine search side by side",
     )
     ev.set_defaults(func=cmd_eval)
 
