@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from .store import Record
+from .store import Hit, Record
 
 
 class PgVectorError(RuntimeError):
@@ -23,17 +23,17 @@ class PgVectorIndex:
         self.name = name
         self.dimension = dimension
 
-    async def _connect(self):
+    def _connect(self):
         try:
-            from psycopg import AsyncConnection, OperationalError
+            from psycopg import Connection, OperationalError
         except ImportError as exc:
             raise PgVectorError("Install the pgvector extra with pip install -e '.[pgvector]'.") from exc
         try:
-            return await AsyncConnection.connect(self._dsn, connect_timeout=5)
+            return Connection.connect(self._dsn, connect_timeout=5)
         except OperationalError as exc:
             raise PgVectorError("Could not connect to the configured PostgreSQL database.") from exc
 
-    async def replace(self, records: list[Record]) -> None:
+    def replace(self, records: list[Record]) -> None:
         """Publish a complete index in one transaction, including removal of stale rows."""
         if not records or any(len(record.vector) != self.dimension for record in records):
             raise PgVectorError("Index records must be nonempty and match the embedding dimension.")
@@ -49,9 +49,9 @@ class PgVectorIndex:
             )
             for position, record in enumerate(records)
         ]
-        async with await self._connect() as conn:
+        with self._connect() as conn:
             # The conflict update locks this index row until the replacement commits.
-            await conn.execute(
+            conn.execute(
                 """
                 INSERT INTO catalog_vector_indexes (name, dimension, record_count)
                 VALUES (%s, %s, %s)
@@ -60,11 +60,11 @@ class PgVectorIndex:
                 """,
                 (self.name, self.dimension, len(records)),
             )
-            await conn.execute(
+            conn.execute(
                 "DELETE FROM catalog_vector_records WHERE index_name = %s", (self.name,)
             )
-            async with conn.cursor() as cursor:
-                await cursor.executemany(
+            with conn.cursor() as cursor:
+                cursor.executemany(
                     """
                     INSERT INTO catalog_vector_records
                         (index_name, id, position, body, metadata, embedding)
@@ -73,16 +73,60 @@ class PgVectorIndex:
                     rows,
                 )
 
-    async def size(self) -> int:
-        async with await self._connect() as conn:
-            result = await conn.execute(
+    def size(self) -> int:
+        with self._connect() as conn:
+            result = conn.execute(
                 "SELECT dimension, record_count FROM catalog_vector_indexes WHERE name = %s",
                 (self.name,),
             )
-            row = await result.fetchone()
+            row = result.fetchone()
         if row is None:
             raise PgVectorError("The PostgreSQL index is empty. Run catalog index --backend pgvector.")
         dimension, count = row
         if dimension != self.dimension:
             raise PgVectorError("The stored dimension does not match the query embedder.")
         return count
+
+    def search(
+        self,
+        vector: list[float],
+        k: int = 5,
+        *,
+        category: str | None = None,
+        max_price: float | None = None,
+    ) -> list[Hit]:
+        if len(vector) != self.dimension:
+            raise PgVectorError("The query vector does not match the stored dimension.")
+        if k <= 0:
+            return []
+
+        with self._connect() as conn:
+            result = conn.execute(
+                """
+                SELECT id, body, metadata, embedding::text,
+                    CASE WHEN vector_norm(embedding) = 0
+                           OR vector_norm(%(vector)s::vector) = 0
+                         THEN 0
+                         ELSE 1 - (embedding <=> %(vector)s::vector)
+                    END AS score
+                FROM catalog_vector_records
+                WHERE index_name = %(name)s
+                  AND (%(category)s::text IS NULL OR metadata->>'category' = %(category)s)
+                  AND (%(max_price)s::double precision IS NULL
+                       OR COALESCE((metadata->>'price_usd')::double precision, 0) <= %(max_price)s)
+                ORDER BY score DESC, position
+                LIMIT %(k)s
+                """,
+                {
+                    "vector": _vector_literal(vector),
+                    "name": self.name,
+                    "category": category or None,
+                    "max_price": max_price,
+                    "k": k,
+                },
+            )
+            rows = result.fetchall()
+        return [
+            Hit(Record(record_id, body, metadata, json.loads(embedding)), score)
+            for record_id, body, metadata, embedding, score in rows
+        ]

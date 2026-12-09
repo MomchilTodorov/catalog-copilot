@@ -1,9 +1,10 @@
 """Retrievers, and the fusion rule that combines them.
 
-Three implementations behind one protocol, because the eval must be able to
+Implementations behind one protocol, because the eval must be able to
 swap them without changing the harness:
 
 - `DenseRetriever`  -- cosine over embeddings (what M2/M3 measured)
+- `PgVectorRetriever` -- exact cosine search in PostgreSQL
 - `BM25Retriever`   -- lexical; strong on exact tokens like "5K" or "USB-C"
 - `HybridRetriever` -- reciprocal rank fusion of the two
 
@@ -14,11 +15,13 @@ to weight one retriever twice just because its numbers are bigger.
 
 from __future__ import annotations
 
+import asyncio
 from collections import defaultdict
 from typing import Protocol
 
 from .bm25 import BM25
 from .embed import Embedder
+from .pgstore import PgVectorIndex
 from .store import Hit, Record, VectorStore
 
 
@@ -56,6 +59,22 @@ class DenseRetriever:
         if vector is None:
             vector = (await self.embedder.embed([query], kind="query"))[0]
         return self.store.search(vector, k=k, category=category, max_price=max_price)
+
+
+class PgVectorRetriever:
+    name = "pgvector"
+
+    def __init__(self, index: PgVectorIndex, embedder: Embedder, corpus_size: int):
+        self.index = index
+        self.embedder = embedder
+        self.corpus_size = corpus_size
+
+    async def search(self, query, k=5, *, category=None, max_price=None, vector=None):
+        if vector is None:
+            vector = (await self.embedder.embed([query], kind="query"))[0]
+        return await asyncio.to_thread(
+            self.index.search, vector, k=k, category=category, max_price=max_price
+        )
 
 
 class BM25Retriever:
