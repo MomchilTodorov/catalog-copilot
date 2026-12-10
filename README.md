@@ -82,6 +82,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m catalog_copilot verify    # end-to-end, no model
 .\.venv\Scripts\python.exe -m catalog_copilot.app      # http://127.0.0.1:7860
 .\.venv\Scripts\python.exe -m catalog_copilot.app --share   # temporary public URL
+.\.venv\Scripts\python.exe -m uvicorn catalog_copilot.server:app --port 8000   # JSON API + demo
 .\.venv\Scripts\python.exe -m catalog_copilot.mcp_client --list   # tools over stdio
 .\.venv\Scripts\python.exe -m pytest
 ```
@@ -112,6 +113,33 @@ copy .env.example .env      # then paste GEMINI_API_KEY=... into .env
 .\.venv\Scripts\python.exe -m pip install -e ".[frameworks]"  # only for M7
 .\.venv\Scripts\python.exe scripts\compare_frameworks.py      # CrewAI on the same tasks
 ```
+
+## JSON API and n8n
+
+The Gradio demo and the MCP server are two views of the same four tools. The
+third is a plain JSON API, for clients that should not have to speak MCP to ask
+a question:
+
+| Endpoint | Returns |
+|---|---|
+| `GET /api/search?query=…&k=5&category=…&max_price=…` | ranked hits, same fields the agent sees |
+| `GET /api/products/{id}` | full record, or 404 with a hint |
+| `POST /api/compare` `{"product_ids": […]}` | attributes aligned across products |
+| `GET /api/categories` | counts and price ranges |
+| `GET /healthz` | ready state, product count, backend |
+
+Every failure is `{"error": …}` with a status code, validation failures included.
+Set `CATALOG_API_TOKEN` to require a bearer token; leave it unset and the API is
+open. The demo stays mounted at `/`, so existing links keep working, and the
+interactive contract is at `/docs`.
+
+A community node consumes it:
+[`n8n-nodes-catalog-copilot`](https://github.com/MomchilTodorov/n8n-nodes-catalog-copilot)
+— search, product lookup, comparison and categories as n8n operations, with
+results split into items. That package also carries the pattern this repo argues
+for: unit tests for the contract, plus a `npm run check` that exercises the live
+server, because unit tests can pass while the seam between two processes is
+broken.
 
 ## Milestones
 

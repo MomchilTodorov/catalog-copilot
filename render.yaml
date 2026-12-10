@@ -4,8 +4,10 @@ services:
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt && pip install --no-deps .
-    startCommand: python app.py
-    healthCheckPath: /
+    # uvicorn serves the JSON API under /api and mounts the Gradio demo at /, so
+    # the link already on the CV keeps working.
+    startCommand: uvicorn catalog_copilot.server:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /healthz
     envVars:
       # The app defaults to 127.0.0.1 for local use; a hosted container must
       # listen on all interfaces or the health check never connects.

@@ -7,3 +7,7 @@ pillow>=10.0
 gradio>=6.0
 langgraph>=1.0
 mcp>=1.30
+# The JSON API (catalog_copilot/server.py) needs these directly rather than
+# borrowing gradio's transitive pins.
+fastapi>=0.115
+uvicorn>=0.30
