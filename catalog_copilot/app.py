@@ -77,6 +77,8 @@ def build_app(
     retriever = retriever or DenseRetriever(store, embedder)
     keyword_tools = CatalogTools(BM25Retriever(store.records), products) if len(store) else None
     agent_slot = asyncio.Semaphore(1)
+    active_session: str | None = None
+    agent_status = ""
 
     async def search(
         query: str,
@@ -154,7 +156,8 @@ def build_app(
         trace += "\n" + format_usage(run.usage)
         return answer, trace
 
-    async def ask(question: str, engine: str, request: gr.Request, progress=gr.Progress()):
+    async def ask(question: str, engine: str, request: gr.Request):
+        nonlocal active_session, agent_status
         if agent is None:
             return agent_error, ""
         if not question or not question.strip():
@@ -168,7 +171,14 @@ def build_app(
         # Keep one model run in flight without making other requests wait for it.
         async with agent_slot:
             started = perf_counter()
-            token = progress_reporter.set(lambda message: progress((0, None), desc=message))
+            active_session = request.session_hash
+            agent_status = "Starting the agent…"
+
+            def update_status(message: str) -> None:
+                nonlocal agent_status
+                agent_status = message
+
+            token = progress_reporter.set(update_status)
             try:
                 async with asyncio.timeout(ASK_TIMEOUT_SECONDS):
                     return await run_agent(agent, question, engine)
@@ -179,9 +189,20 @@ def build_app(
                 logger.warning("Catalogue agent error: %s", type(exc).__name__)
             finally:
                 progress_reporter.reset(token)
+                active_session = None
             logger.warning("Catalogue agent stopped after %.2fs: %s", perf_counter() - started, reason)
-        progress((0, None), desc="Finding catalogue keyword matches…")
         return await catalogue_fallback(question, reason)
+
+    async def start_status():
+        return "Starting the agent…", gr.update(active=True)
+
+    async def read_status(request: gr.Request):
+        if active_session is not None and request.session_hash == active_session:
+            return agent_status
+        return gr.skip()
+
+    async def stop_status():
+        return "", gr.update(active=False)
 
     mode = (
         "offline (hashing embeddings)"
@@ -233,19 +254,29 @@ def build_app(
                     label="Engine (graph = router + specialists + reflection)",
                 )
                 ask_button = gr.Button("Ask", variant="primary")
+                status = gr.Markdown()
+                status_timer = gr.Timer(0.6, active=False)
                 answer = gr.Markdown()
                 trace = gr.Textbox(label="Tool trace", lines=12, interactive=False)
 
-                # Gradio delivers progress over its queue. Admit events immediately
-                # so the application can return catalogue results when the model is busy.
-                ask_button.click(
-                    ask, [question, engine], [answer, trace],
-                    concurrency_limit=None, show_progress_on=answer,
+                # Short status polls work even if the host stalls Gradio's event stream.
+                status_timer.tick(
+                    read_status, outputs=status, api_name="agent_status",
+                    queue=False, show_progress="hidden", api_visibility="undocumented",
                 )
-                question.submit(
-                    ask, [question, engine], [answer, trace],
-                    concurrency_limit=None, show_progress_on=answer,
-                )
+                for trigger, api_name in ((ask_button.click, "ask"), (question.submit, "ask_1")):
+                    start = trigger(
+                        start_status, outputs=[status, status_timer], queue=False,
+                        show_progress="hidden", api_visibility="private",
+                    )
+                    run = start.then(
+                        ask, [question, engine], [answer, trace], api_name=api_name,
+                        queue=False, show_progress_on=answer,
+                    )
+                    run.then(
+                        stop_status, outputs=[status, status_timer], queue=False,
+                        show_progress="hidden", api_visibility="private",
+                    )
 
     return demo
 
