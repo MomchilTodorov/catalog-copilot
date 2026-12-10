@@ -11,10 +11,13 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import logging
 import os
 from pathlib import Path
+from time import perf_counter
 
 import gradio as gr
+import httpx
 
 from .agent import Agent, format_trace, format_usage, get_tool_llm
 from .catalog import load_products
@@ -24,10 +27,14 @@ from .graph import build_catalog_graph
 from .index import build_store
 from .pgstore import PgVectorError, PgVectorIndex
 from .ratelimit import RateLimiter, client_ip
-from .retrieve import DenseRetriever, PgVectorRetriever, Retriever
+from .retrieve import BM25Retriever, DenseRetriever, PgVectorRetriever, Retriever
 from .schemas import Product
 from .store import VectorStore
 from .tools import CatalogTools
+
+
+ASK_TIMEOUT_SECONDS = 10
+logger = logging.getLogger(__name__)
 
 
 def _gallery(hits) -> list[tuple[str, str]]:
@@ -68,6 +75,8 @@ def build_app(
     categories = sorted({r.metadata["category"] for r in store._records})
     limiter = limiter or RateLimiter(RateLimits.from_env())
     retriever = retriever or DenseRetriever(store, embedder)
+    keyword_tools = CatalogTools(BM25Retriever(store.records), products) if len(store) else None
+    agent_slot = asyncio.Semaphore(1)
 
     async def search(
         query: str,
@@ -99,15 +108,22 @@ def build_app(
     except Exception as exc:  # a missing key must not take the whole UI down
         agent_error = f"The agent needs a Gemini key: {exc}"
 
-    async def ask(question: str, engine: str, request: gr.Request):
-        if agent is None:
-            return agent_error, ""
-        if not question or not question.strip():
-            return "Type a question first.", ""
-        decision = limiter.check(client_ip(request), "ask")
-        if not decision.allowed:
-            return decision.message, ""
+    async def catalogue_fallback(question: str, reason: str) -> tuple[str, str]:
+        if keyword_tools is None:
+            return reason, reason
+        result = await keyword_tools.search_catalog(question, k=3)
+        matches = result.get("results", [])
+        trace = f"{reason}\nFallback: catalogue keyword search (BM25)."
+        if not matches:
+            return f"{reason} Try searching for a product name.", trace
+        rows = [
+            f"- **{item['name']}** (${item['price_usd']:,.2f}) — {item['summary']}"
+            for item in matches
+        ]
+        trace += "\nMatched products: " + ", ".join(item["id"] for item in matches)
+        return f"{reason} Here are keyword matches from the catalogue.\n\n" + "\n".join(rows), trace
 
+    async def run_agent(agent: Agent, question: str, engine: str) -> tuple[str, str]:
         if engine == "graph" and graph is not None:
             state = await graph.ainvoke({"question": question})
             answer = state.get("answer", "")
@@ -137,6 +153,31 @@ def build_app(
             trace += "\n\ncited: " + ", ".join(run.cited_ids)
         trace += "\n" + format_usage(run.usage)
         return answer, trace
+
+    async def ask(question: str, engine: str, request: gr.Request):
+        if agent is None:
+            return agent_error, ""
+        if not question or not question.strip():
+            return "Type a question first.", ""
+        decision = limiter.check(client_ip(request), "ask")
+        if not decision.allowed:
+            return decision.message, ""
+        if agent_slot.locked():
+            return await catalogue_fallback(question, "The agent is busy.")
+
+        # Keep the existing single-run capacity without sending visitors to a queue.
+        async with agent_slot:
+            started = perf_counter()
+            try:
+                async with asyncio.timeout(ASK_TIMEOUT_SECONDS):
+                    return await run_agent(agent, question, engine)
+            except TimeoutError:
+                reason = f"The agent timed out after {ASK_TIMEOUT_SECONDS} seconds."
+            except (httpx.HTTPError, RuntimeError) as exc:
+                reason = "The agent could not complete the request."
+                logger.warning("Catalogue agent error: %s", type(exc).__name__)
+            logger.warning("Catalogue agent stopped after %.2fs: %s", perf_counter() - started, reason)
+        return await catalogue_fallback(question, reason)
 
     mode = (
         "offline (hashing embeddings)"
@@ -191,8 +232,8 @@ def build_app(
                 answer = gr.Markdown()
                 trace = gr.Textbox(label="Tool trace", lines=12, interactive=False)
 
-                ask_button.click(ask, [question, engine], [answer, trace])
-                question.submit(ask, [question, engine], [answer, trace])
+                ask_button.click(ask, [question, engine], [answer, trace], queue=False)
+                question.submit(ask, [question, engine], [answer, trace], queue=False)
 
     return demo
 
