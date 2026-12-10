@@ -1,6 +1,8 @@
 """Exercise the mounted Gradio Ask routes without spending model quota."""
 
 import asyncio
+import json
+from contextlib import asynccontextmanager
 
 import gradio as gr
 import httpx
@@ -38,7 +40,8 @@ class WaitingAgent:
         return {"answer": turn.text}
 
 
-def browser_client(monkeypatch, llm):
+@asynccontextmanager
+async def browser_client(monkeypatch, llm):
     monkeypatch.setattr(app, "get_tool_llm", lambda _: llm)
     monkeypatch.setattr(app, "build_catalog_graph", lambda *_args, **_kwargs: llm)
     settings = Settings(offline=True)
@@ -47,9 +50,16 @@ def browser_client(monkeypatch, llm):
     demo = app.build_app(store, get_embedder(settings), settings, products)
     ask_events = [event for event in demo.config["dependencies"] if event["api_name"] in {"ask", "ask_1"}]
     assert len(ask_events) == 2
-    assert all(event["queue"] is False for event in ask_events)
+    for event in ask_events:
+        assert event["queue"] is True
+        assert demo.fns[event["id"]].tracks_progress
+        assert demo.fns[event["id"]].concurrency_limit is None
     mounted = gr.mount_gradio_app(FastAPI(), demo, path="/")
-    return httpx.AsyncClient(transport=httpx.ASGITransport(app=mounted), base_url="http://test")
+    transport = httpx.ASGITransport(app=mounted)
+    async with mounted.router.lifespan_context(mounted), httpx.AsyncClient(
+        transport=transport, base_url="http://test"
+    ) as client:
+        yield client
 
 
 async def ask(client, api_name="ask", engine="agent"):
@@ -87,6 +97,8 @@ async def test_click_and_enter_share_capacity_without_queueing(monkeypatch):
 
 
 async def test_normal_answer_keeps_the_tool_trace(monkeypatch):
+    updates = []
+    monkeypatch.setattr(gr.Progress, "__call__", lambda _tracker, _progress, desc: updates.append(desc))
     llm = ScriptedToolLLM([
         AssistantTurn(tool_calls=[ToolCall("get_product", {"product_id": "sony-wh-1000xm5"})]),
         AssistantTurn(text="Sony WH-1000XM5 costs $349.99."),
@@ -97,3 +109,33 @@ async def test_normal_answer_keeps_the_tool_trace(monkeypatch):
     assert answer == "Sony WH-1000XM5 costs $349.99."
     assert "get_product" in trace
     assert "sony-wh-1000xm5" in trace
+    assert updates == [
+        "Asking Gemini…",
+        "Looking up product details…",
+        "Gemini is reviewing catalogue results…",
+    ]
+
+
+async def test_browser_receives_progress_before_the_answer(monkeypatch):
+    llm = WaitingAgent()
+    monkeypatch.setattr(app, "ASK_TIMEOUT_SECONDS", 1)
+    async with browser_client(monkeypatch, llm) as client:
+        config = (await client.get("/config")).json()
+        event = next(item for item in config["dependencies"] if item["api_name"] == "ask")
+        session = "live-status-test"
+        joined = await client.post("/gradio_api/queue/join", json={
+            "fn_index": event["id"], "session_hash": session, "data": [QUESTION, "agent"],
+        })
+        assert joined.status_code == 200, joined.text
+        response = await asyncio.wait_for(
+            client.get("/gradio_api/queue/data", params={"session_hash": session}), timeout=5
+        )
+
+    messages = [json.loads(line[6:]) for line in response.text.splitlines() if line.startswith("data: ")]
+    completed = next(index for index, message in enumerate(messages) if message["msg"] == "process_completed")
+    assert any(
+        item.get("desc") == "Asking Gemini…"
+        for message in messages[:completed] if message["msg"] == "progress"
+        for item in message["progress_data"]
+    )
+    assert "timed out" in messages[completed]["output"]["data"][0]

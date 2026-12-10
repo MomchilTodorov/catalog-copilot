@@ -30,7 +30,7 @@ from typing import Any, Protocol, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
-from .agent import SYSTEM, Agent, AgentRun, add_usage, get_tool_llm
+from .agent import SYSTEM, Agent, AgentRun, add_usage, get_tool_llm, report_progress
 from .config import Settings
 from .llm import JsonLLM, LLMError, get_llm
 from .tools import CatalogTools
@@ -254,6 +254,7 @@ def reflect(
 
 def build_graph(runners: dict[str, Runner], router: Router):
     async def route_node(state: GraphState) -> GraphState:
+        report_progress("Choosing a workflow with Gemini…")
         route, reason = await router.route(state["question"])
         return {"route": route, "reason": reason}
 
@@ -265,6 +266,7 @@ def build_graph(runners: dict[str, Runner], router: Router):
         return node
 
     async def reflect_node(state: GraphState) -> GraphState:
+        report_progress("Checking the answer against the catalogue…")
         problem = reflect(
             state.get("answer", ""),
             state.get("cited", []),

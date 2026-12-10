@@ -19,7 +19,7 @@ from time import perf_counter
 import gradio as gr
 import httpx
 
-from .agent import Agent, format_trace, format_usage, get_tool_llm
+from .agent import Agent, format_trace, format_usage, get_tool_llm, progress_reporter
 from .catalog import load_products
 from .config import ROOT, RateLimits, Settings
 from .embed import Embedder, get_embedder
@@ -154,7 +154,7 @@ def build_app(
         trace += "\n" + format_usage(run.usage)
         return answer, trace
 
-    async def ask(question: str, engine: str, request: gr.Request):
+    async def ask(question: str, engine: str, request: gr.Request, progress=gr.Progress()):
         if agent is None:
             return agent_error, ""
         if not question or not question.strip():
@@ -165,9 +165,10 @@ def build_app(
         if agent_slot.locked():
             return await catalogue_fallback(question, "The agent is busy.")
 
-        # Keep the existing single-run capacity without sending visitors to a queue.
+        # Keep one model run in flight without making other requests wait for it.
         async with agent_slot:
             started = perf_counter()
+            token = progress_reporter.set(lambda message: progress((0, None), desc=message))
             try:
                 async with asyncio.timeout(ASK_TIMEOUT_SECONDS):
                     return await run_agent(agent, question, engine)
@@ -176,7 +177,10 @@ def build_app(
             except (httpx.HTTPError, RuntimeError) as exc:
                 reason = "The agent could not complete the request."
                 logger.warning("Catalogue agent error: %s", type(exc).__name__)
+            finally:
+                progress_reporter.reset(token)
             logger.warning("Catalogue agent stopped after %.2fs: %s", perf_counter() - started, reason)
+        progress((0, None), desc="Finding catalogue keyword matches…")
         return await catalogue_fallback(question, reason)
 
     mode = (
@@ -232,8 +236,16 @@ def build_app(
                 answer = gr.Markdown()
                 trace = gr.Textbox(label="Tool trace", lines=12, interactive=False)
 
-                ask_button.click(ask, [question, engine], [answer, trace], queue=False)
-                question.submit(ask, [question, engine], [answer, trace], queue=False)
+                # Gradio delivers progress over its queue. Admit events immediately
+                # so the application can return catalogue results when the model is busy.
+                ask_button.click(
+                    ask, [question, engine], [answer, trace],
+                    concurrency_limit=None, show_progress_on=answer,
+                )
+                question.submit(
+                    ask, [question, engine], [answer, trace],
+                    concurrency_limit=None, show_progress_on=answer,
+                )
 
     return demo
 

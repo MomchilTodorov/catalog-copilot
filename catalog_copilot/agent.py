@@ -19,6 +19,8 @@ Two failure modes are handled explicitly because they are the ones that bite:
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
@@ -29,6 +31,21 @@ from .net import post_with_retry
 from .tools import CatalogTools, ToolSpec
 
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+progress_reporter: ContextVar[Callable[[str], None] | None] = ContextVar(
+    "progress_reporter", default=None
+)
+TOOL_PROGRESS = {
+    "search_catalog": "Searching the catalogue…",
+    "get_product": "Looking up product details…",
+    "compare_products": "Comparing catalogue products…",
+    "list_categories": "Checking catalogue categories…",
+}
+
+
+def report_progress(message: str) -> None:
+    reporter = progress_reporter.get()
+    if reporter is not None:
+        reporter(message)
 
 SYSTEM = """You are Catalog Copilot, a shopping assistant for a 103-product catalogue.
 
@@ -275,7 +292,10 @@ class Agent:
         usage: dict[str, int] = {}
         allowed = {spec.name for spec in self._specs}
 
-        for _ in range(self.max_steps):
+        for index in range(self.max_steps):
+            report_progress(
+                "Gemini is reviewing catalogue results…" if index else "Asking Gemini…"
+            )
             turn = await self.llm.turn(system=self.system, messages=messages, tools=self._specs)
             add_usage(usage, turn.usage)
 
@@ -294,6 +314,7 @@ class Agent:
                         "available_tools": sorted(allowed),
                     }
                 else:
+                    report_progress(TOOL_PROGRESS.get(call.name, "Running a catalogue tool…"))
                     result = await self.tools.call(call.name, call.args)
                 steps.append(Step(tool=call.name, args=call.args, result=result))
                 messages.append({"role": "tool", "name": call.name, "result": result})
